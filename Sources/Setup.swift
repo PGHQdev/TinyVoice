@@ -106,6 +106,7 @@ final class SetupModel: ObservableObject {
 }
 
 struct SetupView: View {
+    static let size = NSSize(width: 540, height: 460)
     @ObservedObject var model: SetupModel
     @AppStorage("autoUpdate") private var autoUpdate = true
     @State private var trial = ""
@@ -119,7 +120,7 @@ struct SetupView: View {
             Divider()
             footer.padding(.horizontal, 24).padding(.vertical, 16)
         }
-        .frame(width: 540, height: 460)
+        .frame(width: Self.size.width, height: Self.size.height)
     }
 
     @ViewBuilder private var content: some View {

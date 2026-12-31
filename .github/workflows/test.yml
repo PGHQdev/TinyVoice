@@ -12,11 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: make test
       - run: make app SIGN=-
       - name: Transcribe a spoken sentence
@@ -28,11 +28,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install the public release on a clean Mac
         run: sh < install.sh
       - name: The app runs and stays open
@@ -43,7 +43,7 @@ jobs:
           say -o speech.aiff "The quick brown fox jumps over the lazy dog."
           /Applications/TinyVoice.app/Contents/MacOS/TinyVoice --transcribe speech.aiff | grep -i "brown fox jumps over the lazy dog"
           screencapture -x screen.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: screen-${{ matrix.os }}

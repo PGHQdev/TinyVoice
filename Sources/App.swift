@@ -323,6 +323,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
             let w = NSWindow(contentViewController: NSHostingController(rootView: SetupView(model: model)))
             w.title = "TinyVoice Setup"
             w.styleMask = [.titled, .closable, .miniaturizable]
+            w.setContentSize(SetupView.size) // SwiftUI sets it too late for center()
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()
