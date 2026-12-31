@@ -1,13 +1,19 @@
 import AppKit
 
 enum HoldKey: String, CaseIterable {
-    case rightOption, rightCommand, fn
+    case rightOption, rightCommand, rightControl, rightShift, fn, leftOption, leftControl
+    case f13, f14, f15, f16, f17, f18, f19
 
     var title: String {
         switch self {
         case .rightOption: "Right Option"
         case .rightCommand: "Right Command"
+        case .rightControl: "Right Control"
+        case .rightShift: "Right Shift"
         case .fn: "Fn (Globe)"
+        case .leftOption: "Left Option"
+        case .leftControl: "Left Control"
+        default: rawValue.uppercased()
         }
     }
 
@@ -15,16 +21,32 @@ enum HoldKey: String, CaseIterable {
         switch self {
         case .rightOption: 61
         case .rightCommand: 54
+        case .rightControl: 62
+        case .rightShift: 60
         case .fn: 63
+        case .leftOption: 58
+        case .leftControl: 59
+        case .f13: 105
+        case .f14: 107
+        case .f15: 113
+        case .f16: 106
+        case .f17: 64
+        case .f18: 79
+        case .f19: 80
         }
     }
 
-    /// Device-specific bits (IOLLEvent.h) tell the right key from the left one.
-    var flag: UInt64 {
+    /// Device-specific bits (IOLLEvent.h) tell the right key from the left one. Nil: a normal key, with key-down events.
+    var flag: UInt64? {
         switch self {
         case .rightOption: 0x40
         case .rightCommand: 0x10
+        case .rightControl: 0x2000
+        case .rightShift: 0x4
         case .fn: CGEventFlags.maskSecondaryFn.rawValue
+        case .leftOption: 0x20
+        case .leftControl: 0x1
+        default: nil
         }
     }
 
@@ -36,22 +58,25 @@ enum HoldKey: String, CaseIterable {
 
 /// Watches the keyboard through an event tap. Needs the Accessibility permission.
 final class Hotkey {
+    /// Control+Command with a letter. The values are key codes.
+    enum Shortcut: Int64 { case pasteLast = 9, correctLast = 14 } // V, E
+
     var key = HoldKey.current { didSet { HoldKey.current = key; detector.reset() } }
     var isActive: Bool { detector.isActive }
     private let onAction: (HoldDetector.Action) -> Void
     private var detector = HoldDetector()
     private var tap: CFMachPort?
-    private var pastesLast = false
+    private var taken: Shortcut?
 
-    private let onPasteLast: () -> Void
+    private let onShortcut: (Shortcut) -> Void
 
-    init(onAction: @escaping (HoldDetector.Action) -> Void, onPasteLast: @escaping () -> Void) {
+    init(onAction: @escaping (HoldDetector.Action) -> Void, onShortcut: @escaping (Shortcut) -> Void) {
         self.onAction = onAction
-        self.onPasteLast = onPasteLast
+        self.onShortcut = onShortcut
     }
 
     func install() -> Bool {
-        let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue | 1 << CGEventType.keyDown.rawValue)
+        let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue | 1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
         guard let tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask,
             callback: { _, type, event, user in
@@ -79,20 +104,26 @@ final class Hotkey {
             action = detector.escape()
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
         case .flagsChanged where code == key.keyCode:
-            action = event.flags.rawValue & key.flag != 0 ? detector.press(at: now) : detector.release(at: now)
+            guard let flag = key.flag else { break }
+            action = event.flags.rawValue & flag != 0 ? detector.press(at: now) : detector.release(at: now)
+        case .keyDown where key.flag == nil && code == key.keyCode:
+            swallow = true
+            if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { action = detector.press(at: now) }
+        case .keyUp:
+            swallow = key.flag == nil && code == key.keyCode
+            if swallow { action = detector.release(at: now) }
         case .keyDown where code == 53:
             swallow = detector.isActive
             action = detector.escape()
         case .keyDown:
             action = detector.otherKey()
             let modifiers = event.flags.intersection([.maskControl, .maskCommand, .maskShift, .maskAlternate])
-            let repeats = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
-            if code == 9, repeats {
-                swallow = pastesLast // also when Control goes up first: the repeats would be Command+V
+            if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 {
+                swallow = taken?.rawValue == code // also when Control goes up first: the repeats would be Command+V
             } else {
-                pastesLast = code == 9 && modifiers == [.maskControl, .maskCommand] // Control+Command+V
-                swallow = pastesLast
-                if pastesLast { DispatchQueue.main.async(execute: onPasteLast) }
+                taken = modifiers == [.maskControl, .maskCommand] ? Shortcut(rawValue: code) : nil
+                swallow = taken != nil
+                if let taken { DispatchQueue.main.async { [self] in onShortcut(taken) } }
             }
         default: break
         }

@@ -22,6 +22,10 @@ final class DictionaryModel: ObservableObject {
 final class MainTab: ObservableObject {
     enum Tab: String, CaseIterable { case history = "History", dictionary = "Dictionary", settings = "Settings" }
     @Published var tab = Tab.history
+    /// The dictation in the correction sheet.
+    @Published var editing: History.Entry?
+    /// Runs once after a correction that began with the shortcut.
+    var onCorrected: (() -> Void)?
 }
 
 struct MainView: View {
@@ -37,7 +41,7 @@ struct MainView: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize().padding(10)
             Divider()
             switch selection.tab {
-            case .history: HistoryView(history: history, dictionary: dictionary, attempt: attempt)
+            case .history: HistoryView(history: history, dictionary: dictionary, selection: selection, attempt: attempt)
             case .dictionary: DictionaryView(dictionary: dictionary, attempt: attempt)
             case .settings: SettingsView(model: settings)
             }
@@ -57,9 +61,9 @@ struct MainView: View {
 private struct HistoryView: View {
     @ObservedObject var history: History
     let dictionary: DictionaryModel
+    @ObservedObject var selection: MainTab
     let attempt: (() throws -> Void) -> Void
     @State private var search = ""
-    @State private var editing: History.Entry?
     @State private var confirmClear = false
 
     private var shown: [History.Entry] {
@@ -85,7 +89,10 @@ private struct HistoryView: View {
                                 .compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
                             Spacer()
                             Button("Copy") { copyToClipboard(entry.text) }
-                            Button("Correct…") { editing = entry }
+                            Button("Correct…") {
+                                selection.onCorrected = nil
+                                selection.editing = entry
+                            }
                             Button("Delete") { attempt { try history.delete(entry.id) } }
                         }
                         .font(.caption).buttonStyle(.link)
@@ -94,12 +101,14 @@ private struct HistoryView: View {
                 }
             }
         }
-        .sheet(item: $editing) { entry in
+        .sheet(item: $selection.editing) { entry in
             CorrectionView(entry: entry) { text, rules in
                 attempt {
                     try history.update(entry.id, text: text)
                     for rule in rules { try dictionary.add(rule.line) }
+                    selection.onCorrected?()
                 }
+                selection.onCorrected = nil
             }
         }
         .confirmationDialog("Delete all \(history.entries.count) dictations?", isPresented: $confirmClear) {

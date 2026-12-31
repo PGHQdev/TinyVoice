@@ -47,8 +47,10 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 
 ## 💛 Why TinyVoice
 
-- 🔒 **Private.** Speech recognition runs on your Mac. The app goes online only to check GitHub for updates and download them. You can turn off the automatic checks.
+- 🔒 **Private.** Speech recognition runs on your Mac. The app goes online only for updates from GitHub and for a language that you choose to download. You can turn off the automatic checks.
 - ✈️ **Works offline.** The speech model is inside the app.
+- 🌍 **77 languages.** English, Russian and Ukrainian are inside. Others are one download of 30 to 40 MB.
+- 🗣️ **Spoken commands.** Say "new line", "new paragraph" or "scratch that".
 - ⚡ **Fast.** On an M1, text is typically ready about 0.25 s after you release the key.
 - 🪶 **Tiny.** 43 MB with the model, and about 67 MB of memory while it waits.
 - 🧹 **Clean text.** It removes fillers like "um" and doubled small words. It does not rewrite your sentences.
@@ -65,7 +67,7 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 | 🧠 Transcription | On your Mac | In the cloud |
 | 🔓 Source code | Open, MIT | Closed |
 | 💻 Platforms | Mac with Apple silicon | Mac, Windows, Linux, iPhone, iPad, Android |
-| 🌍 Languages | English | Many |
+| 🌍 Languages | 77, you choose one at a time | 100+, with automatic detection |
 | ✍️ AI rewriting | No, it removes filler words | Yes |
 
 <sub>From Wispr Flow's [pricing](https://wisprflow.ai/pricing) and [data controls](https://wisprflow.ai/data-controls) pages, December 2026. TinyVoice is not affiliated with Wispr Flow.</sub>
@@ -78,6 +80,7 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 | Dictate hands-free | Double-tap Right Option. Press it once to finish |
 | Discard | Esc |
 | Paste the last dictation again | Control + Command + V |
+| Correct the last dictation | Control + Command + E |
 
 The bubble shows when to speak:
 
@@ -87,15 +90,33 @@ The bubble shows when to speak:
 
 If a dictation goes wrong, the bubble says it in words, for example when it hears no speech or when no text field is active.
 
-The menu bar icon has your last five dictations. **Settings…** has the hold key (Right Option, Right Command or Fn), the microphone, Open at Login, history and updates. If you choose Fn, set "Press 🌐 key to" to "Do Nothing" in System Settings > Keyboard.
+The menu bar icon has your last five dictations. **Settings…** has the hold key (Option or Control on either side, Right Command, Right Shift, Fn, or F13 to F19), the language, the microphone, spoken commands, Open at Login, history and updates. If you choose Fn, set "Press 🌐 key to" to "Do Nothing" in System Settings > Keyboard.
 
-TinyVoice removes "um", "uh" and doubled small words, such as "the the". It does not rewrite your sentences.
+In English, TinyVoice removes "um", "uh" and doubled small words, such as "the the". It does not rewrite your sentences.
+
+### 🗣️ Spoken commands
+
+In English, say a command with a short pause before and after it:
+
+| Say | Result |
+| --- | --- |
+| "new line" | Starts a new line |
+| "new paragraph" | Leaves an empty line |
+| "scratch that" | Removes the sentence before it |
+
+Without the pauses, the words stay text: "we launched a new line of products". You can turn off the commands in Settings.
+
+### 🌍 Languages
+
+Choose a language in Settings. TinyVoice downloads its model from [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR), checks it, and keeps it in `~/Library/Application Support/TinyVoice/Languages`. After that, it works offline. The menu lists the languages you used, for a quick change.
+
+TinyVoice uses one language at a time. The accuracy is different for each language: see the [TinyASR results](https://github.com/dkaraush/tinyasr#readme).
 
 ### 🕘 History
 
 TinyVoice saves your last 1,000 dictations in `~/Library/Application Support/TinyVoice/history.json`. The file is not encrypted. Turn off Save History in Settings to keep new dictations in memory only.
 
-Choose Correct on a dictation to fix its text. For a fix of one to three words, TinyVoice offers to make the same replacement in every future dictation.
+Press Control + Command + E to fix your last dictation, or choose Correct on any dictation in the history. For a fix of one to three words, TinyVoice offers to make the same replacement in every future dictation.
 
 ### 📖 Dictionary
 
@@ -114,10 +135,10 @@ The first form helps TinyVoice hear a name. At most 32 such words have an effect
 Yes. It is MIT-licensed, with no paid plan and no word limit.
 
 **Does it send my voice anywhere?**<br>
-No. Audio is processed in memory on your Mac and is not saved. The app goes online only to check GitHub for updates and download them. You can turn off the automatic checks.
+No. Audio is processed in memory on your Mac and is not saved. The app goes online only for updates from GitHub and for a language that you choose to download. You can turn off the automatic checks.
 
 **How accurate is it?**<br>
-It got about 95 of 100 words right in our test on 60 LibriSpeech recordings. It uses [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), a small open speech model.
+In English, it got about 95 of 100 words right in our test on 60 LibriSpeech recordings. We did not measure the other languages. It uses [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), a small open speech model.
 
 **Does it work on Intel Macs, Windows or Linux?**<br>
 No. It needs a Mac with Apple silicon.
@@ -136,6 +157,8 @@ To release, raise both version numbers in `Info.plist` and run `make dist`. Then
 ```sh
 build/TinyVoice.app/Contents/MacOS/TinyVoice --transcribe speech.wav
 ```
+
+Put `--language de` before the files for another language that you downloaded in Settings.
 
 ## 🚧 Limits
 

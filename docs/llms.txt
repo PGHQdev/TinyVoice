@@ -4,7 +4,7 @@
 
 - Price: free, MIT license
 - Needs: Mac with Apple silicon, macOS 13 or later
-- Language: English
+- Languages: 77, one at a time. English is the default
 - Install: `curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh`
 - Source: https://github.com/PGHQdev/TinyVoice
 
@@ -16,15 +16,15 @@ TinyVoice is a free, open-source dictation app for Mac. You hold a key, speak an
 
 ### Is TinyVoice a free alternative to Wispr Flow?
 
-Yes. TinyVoice does the same main job: hold a key, speak, get text. It costs nothing, has no word limit and works offline. Wispr Flow does more: it rewrites your text with AI, supports many languages and runs on other platforms.
+Yes. TinyVoice does the same main job: hold a key, speak, get text. It costs nothing, has no word limit and works offline. Wispr Flow does more: it rewrites your text with AI, detects your language and runs on other platforms.
 
 ### Does TinyVoice send my voice to a server?
 
-No. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off. The app goes online only to check GitHub for updates and download them. You can turn off the automatic checks.
+No. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off. The app goes online only for updates from GitHub and for a language that you choose to download. You can turn off the automatic checks.
 
 ### Does it work offline?
 
-Yes. The speech model is inside the app. You need the internet only to install or update.
+Yes. The speech model is inside the app. You need the internet only to install, to update, or to download another language.
 
 ### How does it update?
 
@@ -40,11 +40,11 @@ Macs with Apple silicon (M1 or later) and macOS 13 Ventura or later. Intel Macs 
 
 ### Which languages does it support?
 
-English only for now.
+77 languages, one at a time. English, Russian and Ukrainian are inside the app. For another language, choose it in Settings and TinyVoice downloads its model of 30 to 40 MB from Hugging Face. The accuracy is different for each language.
 
 ### How accurate is it?
 
-In our test on 60 LibriSpeech recordings, it got about 95 of 100 words right. It uses TinyASR, a small open speech model. For names and jargon, add your own words to the dictionary.
+In English, in our test on 60 LibriSpeech recordings, it got about 95 of 100 words right. It uses TinyASR, a small open speech model. For names and jargon, add your own words to the dictionary.
 
 ### Why does it need Accessibility permission?
 

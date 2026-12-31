@@ -12,12 +12,14 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var opensAtLogin = LoginItem.isOn
     @Published private(set) var problem: String?
 
+    let languages: LanguageStore
     var onKey: (HoldKey) -> Void = { _ in }
     var onMicrophone: () -> Void = {}
     var onSetup: () -> Void = {}
     var onCheck: () -> Void = {}
 
-    init() {
+    init(languages: LanguageStore) {
+        self.languages = languages
         for name in [Notification.Name.AVCaptureDeviceWasConnected, .AVCaptureDeviceWasDisconnected] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
         }
@@ -52,6 +54,7 @@ final class SettingsModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
     @AppStorage("saveHistory") private var saveHistory = true
+    @AppStorage("spokenCommands") private var spokenCommands = true
     @AppStorage("checkUpdates") private var checkUpdates = true
     @AppStorage("autoUpdate") private var autoUpdate = true
 
@@ -59,6 +62,7 @@ struct SettingsView: View {
         Form {
             Section {
                 Picker("Hold key", selection: $model.key) { ForEach(HoldKey.allCases, id: \.self) { Text($0.title) } }
+                LanguagePicker(title: "Language", store: model.languages)
                 Picker("Microphone", selection: $model.microphone) {
                     Text(model.automatic.map { "Automatic (\($0))" } ?? "Automatic").tag(String?.none)
                     ForEach(model.microphones) { Text($0.id == model.missing ? "\($0.name) (not connected)" : $0.name).tag(String?.some($0.id)) }
@@ -67,6 +71,11 @@ struct SettingsView: View {
                     Text("Media can play at call quality while you dictate with a Bluetooth microphone.").foregroundStyle(.secondary)
                 }
                 LabeledContent("Paste the last dictation again", value: "⌃⌘V")
+                LabeledContent("Correct the last dictation", value: "⌃⌘E")
+                Toggle(isOn: $spokenCommands) {
+                    Text("Spoken commands (English)")
+                    Text("“New line”, “new paragraph” and “scratch that”, with a pause before and after.")
+                }
             }
             Section {
                 Toggle("Open at login", isOn: Binding(get: { model.opensAtLogin }, set: model.setLogin))

@@ -24,6 +24,7 @@ final class SetupModel: ObservableObject {
     /// The last dictation while the window is open.
     @Published var heard: String?
 
+    let languages: LanguageStore
     var onKey: (HoldKey) -> Void = { _ in }
     var onMicrophone: () -> Void = {}
     var onFront: () -> Void = {}
@@ -35,7 +36,8 @@ final class SetupModel: ObservableObject {
             || UserDefaults.standard.object(forKey: "setupStep") != nil // closed before the end
     }
 
-    init() {
+    init(languages: LanguageStore) {
+        self.languages = languages
         let defaults = UserDefaults.standard
         if let saved = defaults.object(forKey: "setupStep") as? Int, let step = Step(rawValue: saved) {
             self.step = step
@@ -155,8 +157,8 @@ struct SetupView: View {
         case .key:
             VStack(alignment: .leading, spacing: 16) {
                 title("Choose your key and try it", "Hold the key, wait for the white bars, speak, then release.")
-                Picker("Hold key", selection: $model.key) { ForEach(HoldKey.allCases, id: \.self) { Text($0.title) } }
-                    .pickerStyle(.segmented).labelsHidden()
+                Picker("Hold key", selection: $model.key) { ForEach(HoldKey.allCases, id: \.self) { Text($0.title) } }.fixedSize()
+                LanguagePicker(title: "Language", store: model.languages).frame(maxWidth: 340, alignment: .leading)
                 if model.key == .fn {
                     HStack(alignment: .firstTextBaseline) {
                         note("Set “Press 🌐 key to” to “Do Nothing”, or macOS also reacts to it.")
@@ -164,7 +166,7 @@ struct SetupView: View {
                     }
                 }
                 TextField("Hold \(model.key.title) and say: “This is my first dictation.”", text: $trial, axis: .vertical)
-                    .textFieldStyle(.plain).font(.title3).lineLimit(3, reservesSpace: true).focused($trialFocused)
+                    .textFieldStyle(.plain).font(.title3).lineLimit(2, reservesSpace: true).focused($trialFocused)
                     .padding(14).background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .textBackgroundColor)))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
                 if model.heard != nil {

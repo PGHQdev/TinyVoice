@@ -8,7 +8,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     private let recorder = Recorder()
     private let speech = DispatchQueue(label: "tinyvoice.speech", qos: .userInteractive)
     private var recognizer: Recognizer? // used on `speech` only
-    private lazy var hotkey = Hotkey(onAction: { [weak self] in self?.handle($0) }, onPasteLast: { [weak self] in self?.pasteLast() })
+    private lazy var hotkey = Hotkey(onAction: { [weak self] in self?.handle($0) }, onShortcut: { [weak self] in
+        switch $0 {
+        case .pasteLast: self?.pasteLast()
+        case .correctLast: self?.correctLast()
+        }
+    })
 
     private var ready = false
     private var modelFailed = false
@@ -16,12 +21,16 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     private var problem: String?
     private let history = History()
     private let dictionary = DictionaryModel()
-    private let settings = SettingsModel()
+    private let languages = LanguageStore()
+    private lazy var settings = SettingsModel(languages: languages)
     private let tab = MainTab()
     private var window: NSWindow?
     private var setup: (window: NSWindow, model: SetupModel)?
     private var saveHistory: Bool {
         UserDefaults.standard.object(forKey: "saveHistory") as? Bool ?? true
+    }
+    private var commands: Bool {
+        UserDefaults.standard.object(forKey: "spokenCommands") as? Bool ?? true
     }
     private var checkUpdates: Bool {
         UserDefaults.standard.object(forKey: "checkUpdates") as? Bool ?? true
@@ -53,17 +62,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         settings.onSetup = { [weak self] in self?.openSetup() }
         settings.onCheck = { [weak self] in self?.checkNow() }
 
-        speech.async { [self] in
-            do {
-                recognizer = try Recognizer(resources: Bundle.main.resourceURL!)
-                DispatchQueue.main.async { self.ready = true }
-            } catch {
-                DispatchQueue.main.async {
-                    self.modelFailed = true
-                    self.problem = "Model error: \(error)"
-                }
-            }
-        }
+        languages.onChange = { [weak self] _ in self?.loadModel() }
+        loadModel()
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { recorder.prepare() }
         installHotkey()
         if SetupModel.needed {
@@ -79,6 +79,38 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
             }
             let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.updateTick() }
             timer.tolerance = 30
+        }
+    }
+
+    private func loadModel() {
+        ready = false
+        // A download can end in the middle of a dictation, which must finish with its own model.
+        guard !isBusy else { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.loadModel() } }
+        let language = languages.current
+        speech.async { [self] in
+            recognizer = nil // the old model leaves the memory first
+            let result = Result {
+                guard let pack = LanguageStore.file(of: language) else { throw Recognizer.Failure(description: "The file is missing.") }
+                return try Recognizer(resources: Bundle.main.resourceURL!, pack: pack, language: language.code)
+            }
+            recognizer = try? result.get()
+            DispatchQueue.main.async { [self] in
+                guard languages.current == language else { return }
+                switch result {
+                case .success:
+                    ready = true
+                    if modelFailed { modelFailed = false; problem = nil }
+                case .failure(let error):
+                    if language == .english {
+                        modelFailed = true
+                        problem = "Model error: \(error)"
+                    } else {
+                        languages.failed(language, "\(error)")
+                        problem = languages.problem
+                        pill.show(.message("\(language.name) did not load. English is on"))
+                    }
+                }
+            }
         }
     }
 
@@ -147,19 +179,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         recorder.stop(tail: 0.15) { [self] in
             DispatchQueue.main.async { if self.current == id { self.pill.show(.working) } }
             speech.async { [self] in
-                let text = TextCleaner.clean(recognizer?.finish() ?? "", dictionary: .load())
+                let raw = recognizer?.finish() ?? ""
+                let text = TextCleaner.clean(raw, dictionary: .load(), language: recognizer?.language ?? "en", commands: commands)
                 DispatchQueue.main.async { [self] in
                     transcribing -= 1
                     guard !text.isEmpty else {
-                        if current == id { pill.show(.message("I did not hear any words")) }
+                        if current == id { pill.show(.message(raw.isEmpty ? "I did not hear any words" : "Nothing left to type")) }
                         return
                     }
                     if current == id { pill.hide() }
-                    do {
+                    // "New line" alone is no dictation to keep.
+                    let isBlank = text.allSatisfy(\.isWhitespace)
+                    if !isBlank { do {
                         try history.add(text, app: NSWorkspace.shared.frontmostApplication?.localizedName, save: saveHistory)
-                    } catch { problem = "History error: \(error.localizedDescription)" }
+                    } catch { problem = "History error: \(error.localizedDescription)" } }
                     let lost = Focus.hasNoTextField()
-                    Paster.paste(text + " ")
+                    Paster.paste(text.last == "\n" ? text : text + " ")
                     if lost, current == id { pill.show(.message("No text field here. Press ⌃⌘V where you want the text")) }
                     setup?.model.heard = text
                 }
@@ -171,6 +206,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         guard !hotkey.isActive else { return }
         guard let last = history.entries.first else { return pill.show(.message("There is no dictation to paste")) }
         Paster.paste(last.text + " ")
+    }
+
+    @objc private func correctLast() {
+        guard !hotkey.isActive else { return }
+        guard let last = history.entries.first else { return pill.show(.message("There is no dictation to correct")) }
+        let app = NSWorkspace.shared.frontmostApplication
+        tab.onCorrected = { [weak self] in
+            // Back to the text, where the wrong words are.
+            guard app != .current else { return }
+            self?.window?.close()
+            app?.activate(options: [])
+            let isLast = self?.history.entries.first?.id == last.id // a newer dictation would paste instead
+            self?.pill.show(.message(isLast ? "Corrected. Press ⌃⌘V to paste it" : "Corrected"))
+        }
+        openWindow(.history)
+        tab.editing = last
     }
 
     @objc private func pasteLastFromMenu() {
@@ -204,7 +255,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     /// Nobody is at the Mac, and a restart loses nothing.
     private var isUnused: Bool {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!) > 300
-            && !isBusy && window?.isVisible != true && setup == nil && !hasUnsaved
+            && !isBusy && languages.progress == nil && window?.isVisible != true && setup == nil && !hasUnsaved
     }
 
     private func installUpdate(automatic: Bool) {
@@ -272,7 +323,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         if !hasKeyboard || AVCaptureDevice.authorizationStatus(for: .audio) != .authorized {
             add(menu, "Finish Setup…", #selector(openSetup))
         }
-        add(menu, problem ?? (ready ? "Hold \(hotkey.key.title) and speak" : "The model loads…"), nil)
+        add(menu, problem ?? (ready ? "Hold \(hotkey.key.title) and speak" : modelFailed ? "The speech model did not load" : "The model loads…"), nil)
         if updating {
             add(menu, "The update downloads…", nil)
         } else if let update {
@@ -294,6 +345,19 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
             let again = add(menu, "Paste Last Dictation", #selector(pasteLastFromMenu))
             again.keyEquivalent = "v"
             again.keyEquivalentModifierMask = [.control, .command]
+            let correct = add(menu, "Correct Last Dictation…", #selector(correctLast))
+            correct.keyEquivalent = "e"
+            correct.keyEquivalentModifierMask = [.control, .command]
+        }
+        let choices = languages.recent
+        if choices.count > 1 {
+            let submenu = NSMenu()
+            for language in choices {
+                add(submenu, language.name, #selector(chooseLanguage), language).state = language == languages.current ? .on : .off
+            }
+            submenu.addItem(.separator())
+            add(submenu, "More…", #selector(openPreferences))
+            add(menu, "Language", nil).submenu = submenu
         }
         add(menu, "History…", #selector(openHistory))
         add(menu, "Dictionary…", #selector(openDictionary))
@@ -314,7 +378,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
 
     @objc private func openSetup() {
         if setup == nil {
-            let model = SetupModel()
+            let model = SetupModel(languages: languages)
             model.onKey = { [weak self] in self?.use($0) }
             model.onMicrophone = { [weak self] in self?.recorder.prepare() }
             model.onFront = { [weak self] in self?.showSetup() }
@@ -355,6 +419,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         settings.key = key
         if let model = setup?.model, model.key != key { model.key = key }
     }
+
+    @objc private func chooseLanguage(_ item: NSMenuItem) { languages.choose(item.representedObject as! Language) }
 
     @objc private func openHistory() { openWindow(.history) }
     @objc private func openDictionary() { openWindow(.dictionary) }

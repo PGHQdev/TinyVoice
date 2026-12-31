@@ -27,7 +27,7 @@ $(APP): $(ASR) Info.plist LICENSE LICENSE-silero-vad $(wildcard Sources/* Resour
 
 test:
 	@mkdir -p build
-	swiftc -swift-version 5 Tests/main.swift Sources/TextCleaner.swift Sources/Dictionary.swift Sources/History.swift Sources/HoldDetector.swift Sources/Updater.swift -o build/tests
+	swiftc -swift-version 5 Tests/main.swift Sources/TextCleaner.swift Sources/Language.swift Sources/Dictionary.swift Sources/History.swift Sources/HoldDetector.swift Sources/Updater.swift -o build/tests
 	./build/tests
 
 install: app

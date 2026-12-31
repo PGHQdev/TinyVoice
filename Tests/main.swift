@@ -29,6 +29,48 @@ for (raw, want) in [
     ("", ""),
 ] { check(TextCleaner.clean(raw), want) }
 
+// Spoken commands
+for (raw, want) in [
+    ("Dear team, new line, thanks for the notes.", "Dear team\nThanks for the notes."),
+    ("First point, new paragraph, second point.", "First point\n\nSecond point."),
+    ("First point. New paragraph. Second point.", "First point.\n\nSecond point."),
+    ("We launched a new line of products today.", "We launched a new line of products today."),
+    ("Please write a new paragraph about dogs.", "Please write a new paragraph about dogs."),
+    ("You should scratch that car with a key.", "You should scratch that car with a key."),
+    ("Meet me on Monday, scratch that, meet me on Tuesday.", "Meet me on Tuesday."),
+    ("I like it. Meet me on Monday, scratch that, meet me on Tuesday.", "I like it. Meet me on Tuesday."),
+    ("We use 3.5 now, scratch that, we use 4.", "We use 4."),
+    ("Buy milk, new line, buy eggs, scratch that, buy tea.", "Buy milk\nBuy tea."),
+    ("One. Two. Scratch that. Three.", "One. Three."),
+    ("One, new line, new line, two.", "One\n\nTwo."),
+    ("Send it to Bob, scratch that.", ""),
+    ("Buy it, new line, iPhone sales grew.", "Buy it\niPhone sales grew."),
+    ("New line.", "\n"),
+    ("Scratch that.", ""),
+    ("Dear team, um, new line, thanks.", "Dear team\nThanks."),
+    ("Dear team, new line, um, thanks.", "Dear team\nThanks."),
+    ("Buy milk, scratch that, uh, buy tea.", "Buy tea."),
+    ("Keep this, new line, scratch that.", "Keep this"),
+    ("Keep this. New paragraph. Scratch that. Next.", "Keep this. Next."),
+    ("One. Two, new line, three, scratch that, four.", "One. Two\nFour."),
+    ("I met Dr. Smith today, scratch that, I met Jones.", "I met Jones."),
+    ("I like fruit, e.g. apples, scratch that, I like tea.", "I like tea."),
+    ("The U.S. Army came, scratch that, they left.", "They left."),
+    ("He said \"go.\" Then left, scratch that.", "He said \"go.\""),
+    ("Use this, new line, macOS works.", "Use this\nmacOS works."),
+    ("Fruit, new line, e.g. apples.", "Fruit\ne.g. apples."),
+    ("Scratch that, scratch that, new line, scratch that.", ""),
+] { check(TextCleaner.clean(raw), want) }
+check(TextCleaner.clean("One, new line, two.", commands: false), "One, new line, two.")
+
+// Languages
+check(TextCleaner.clean("Um acht, new line, die die Frau.", language: "de"), "Um acht, new line, die die Frau.")
+check(TextCleaner.clean("私は京子です。", dictionary: .init(parsing: "京子 -> 恭子"), language: "ja"), "私は恭子です。")
+check(TextCleaner.clean("Grüße an Ute, Uteno.", dictionary: .init(parsing: "ute -> UTE"), language: "de"), "Grüße an UTE, Uteno.")
+check(Set(Language.all.map(\.code)).count, Language.all.count)
+check(Language.all.filter { Language.checksums[$0.pack]?.count != 64 }.map(\.name), [])
+check(Language.withoutSpaces.filter { Language.named($0) == nil }, [])
+
 let dictionary = PersonalDictionary(parsing: "# note\nSupabase\n\nsuper base -> Supabase\nmy email -> a$1@b.co\n -> x\n")
 check(dictionary.vocabulary, ["Supabase"])
 check(dictionary.replacements.count, 2)
