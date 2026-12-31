@@ -4,6 +4,7 @@ import AppKit
 enum Paster {
     /// The user's clipboard, while a restore is pending.
     private static var original: (items: [NSPasteboardItem], ours: Int)?
+    static var isRestoring: Bool { original != nil }
 
     static func paste(_ text: String) {
         let board = NSPasteboard.general

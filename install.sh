@@ -6,7 +6,8 @@ URL=${TINYVOICE_URL:-https://github.com/$REPO/releases/latest/download}
 
 fail() { echo "TinyVoice: $1" >&2; exit 1; }
 
-build_id() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
+# The rule that macOS uses to decide that two builds are the same app.
+identity() { codesign -d -r- "$1" 2>/dev/null | sed -n 's/^.*designated => //p'; }
 
 running() {
   LC_ALL=en_US.UTF-8 ps -axo pid=,comm= | while read -r pid path; do
@@ -39,7 +40,7 @@ main() {
   ditto -x -k "$tmp/TinyVoice.zip" "$tmp/new"
   codesign --verify --strict "$tmp/new/TinyVoice.app" 2>/dev/null || fail "the app signature is not valid."
 
-  old_id=$(build_id "$app")
+  old_id=$(identity "$app")
   old_pids=$(running "$app/Contents/MacOS/TinyVoice")
   # From here to the end of the swap, a signal must not leave the Mac without the app.
   trap '' HUP INT TERM
@@ -49,8 +50,8 @@ main() {
     fail "could not write to $dir."
   fi
 
-  # macOS ties permissions to one exact build. Old records look allowed but do not work, so clear them.
-  if [ "$old_id" != "$(build_id "$app")" ]; then
+  # Permission records of another signature look allowed but do not work, so clear them.
+  if [ "$old_id" != "$(identity "$app")" ]; then
     tccutil reset Accessibility dev.tinyvoice.TinyVoice >/dev/null 2>&1 || true
     tccutil reset Microphone dev.tinyvoice.TinyVoice >/dev/null 2>&1 || true
   fi

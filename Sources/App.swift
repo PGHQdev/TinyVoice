@@ -22,11 +22,30 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         get { UserDefaults.standard.object(forKey: "saveHistory") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "saveHistory") }
     }
+    private var checkUpdates: Bool {
+        get { UserDefaults.standard.object(forKey: "checkUpdates") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "checkUpdates") }
+    }
+    private var autoUpdate: Bool {
+        get { UserDefaults.standard.object(forKey: "autoUpdate") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "autoUpdate") }
+    }
+    /// The newer version on GitHub.
+    private var update: String? {
+        didSet {
+            UserDefaults.standard.set(update, forKey: "update")
+            showIcon()
+        }
+    }
+    private var updating = false
+    /// One automatic try per daily check, so a failure does not repeat each minute.
+    private var autoTried = false
+    private var transcribing = 0
     /// Counts dictations, so a late result does not touch the pill of a newer one.
     private var current = 0
 
     func applicationDidFinishLaunching(_: Notification) {
-        statusItem.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "TinyVoice")
+        showIcon()
         statusItem.menu = NSMenu()
         statusItem.menu?.delegate = self
         NSApp.mainMenu = shortcuts()
@@ -45,6 +64,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AVCaptureDevice.requestAccess(for: .audio) { [self] ok in if ok { recorder.prepare() } }
         AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
         installHotkey()
+        if Updater.isRelease {
+            // The next check can be a day away, so remember a version that an earlier run found.
+            if let found = UserDefaults.standard.string(forKey: "update") {
+                update = Updater.isNewer(found, than: Updater.version) ? found : nil
+            }
+            let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.updateTick() }
+            timer.tolerance = 30
+        }
+    }
+
+    private func showIcon() {
+        statusItem.button?.image = NSImage(
+            systemSymbolName: update == nil ? "waveform" : "arrow.down.circle",
+            accessibilityDescription: update == nil ? "TinyVoice" : "TinyVoice, update available")
     }
 
     private func installHotkey() {
@@ -97,11 +130,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func finish() {
         let id = current
+        transcribing += 1
         recorder.stop(tail: 0.15) { [self] in
             DispatchQueue.main.async { if self.current == id { self.pill.show(.working) } }
             speech.async { [self] in
                 let text = TextCleaner.clean(recognizer?.finish() ?? "", dictionary: .load())
                 DispatchQueue.main.async { [self] in
+                    transcribing -= 1
                     if current == id { pill.hide() }
                     guard !text.isEmpty else { return }
                     do {
@@ -112,6 +147,94 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
+
+    // MARK: Updates
+
+    private func updateTick() {
+        guard checkUpdates, !updating else { return }
+        let last = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
+        // A clock that was set back must not stop the checks.
+        if abs(last.timeIntervalSinceNow) > 24 * 3600 {
+            UserDefaults.standard.set(Date(), forKey: "lastUpdateCheck")
+            Task { @MainActor in
+                do {
+                    update = try await Updater.check()
+                    autoTried = false
+                } catch {} // without a connection, the next daily check tries again
+            }
+        } else if update != nil, autoUpdate, !autoTried, isUnused {
+            autoTried = true
+            installUpdate(automatic: true)
+        }
+    }
+
+    private var hasUnsaved: Bool { history.entries.contains { $0.unsaved == true } }
+    private var isBusy: Bool { hotkey.isActive || transcribing > 0 || Paster.isRestoring }
+
+    /// Nobody is at the Mac, and a restart loses nothing.
+    private var isUnused: Bool {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!) > 300
+            && !isBusy && window?.isVisible != true && !hasUnsaved
+    }
+
+    private func installUpdate(automatic: Bool) {
+        guard !updating else { return }
+        updating = true
+        problem = nil
+        Task { @MainActor in
+            do {
+                let new = try await Updater.download()
+                // A dictation that began during the download finishes first.
+                while isBusy { try await Task.sleep(nanoseconds: 200_000_000) }
+                // The user can come back, or turn updates off, during the download.
+                if automatic, !(isUnused && checkUpdates && autoUpdate) {
+                    new.discard()
+                } else {
+                    try Updater.install(new)
+                    Updater.restart()
+                }
+            } catch { problem = "Update error: \(error.localizedDescription)" }
+            updating = false
+        }
+    }
+
+    @objc private func offerUpdate() {
+        guard let update else { return }
+        let alert = NSAlert()
+        alert.messageText = "TinyVoice \(update) is available"
+        alert.informativeText = "You have \(Updater.version). TinyVoice restarts after the update."
+            + (hasUnsaved ? " Dictations that are not saved in the history will be lost." : "")
+        alert.addButton(withTitle: "Install and Restart")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { installUpdate(automatic: false) }
+    }
+
+    @objc private func checkNow() {
+        Task { @MainActor in
+            var title = "TinyVoice is up to date", text = "You have \(Updater.version).", found = false
+            do {
+                update = try await Updater.check()
+                found = update != nil
+                UserDefaults.standard.set(Date(), forKey: "lastUpdateCheck")
+            } catch {
+                title = "The update check failed"
+                text = error.localizedDescription
+            }
+            // An alert inside this task would block the main queue, and with it the paste of a dictation.
+            RunLoop.main.perform { [self, title, text, found] in
+                if found { return offerUpdate() }
+                let alert = NSAlert()
+                alert.messageText = title
+                alert.informativeText = text
+                NSApp.activate(ignoringOtherApps: true)
+                alert.runModal()
+            }
+        }
+    }
+
+    @objc private func toggleCheck() { checkUpdates.toggle() }
+    @objc private func toggleAuto() { autoUpdate.toggle() }
 
     // MARK: Menu
 
@@ -124,6 +247,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add(menu, "Allow Microphone…", #selector(openSettings), "Privacy_Microphone")
         }
         add(menu, problem ?? (ready ? "Hold \(hotkey.key.title) and speak" : "The model loads…"), nil)
+        if updating {
+            add(menu, "The update downloads…", nil)
+        } else if let update {
+            add(menu, "Install Update \(update)…", #selector(offerUpdate))
+        }
         menu.addItem(.separator())
 
         let recent = history.entries.prefix(5).map(\.text)
@@ -144,6 +272,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(menu, "Hold Key", nil).submenu = keys
         add(menu, "Save History", #selector(toggleHistory)).state = saveHistory ? .on : .off
         add(menu, "Open at Login", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
+        if Updater.isRelease {
+            let updates = NSMenu()
+            add(updates, "Version \(Updater.version)", nil)
+            add(updates, "Check Now…", #selector(checkNow))
+            updates.addItem(.separator())
+            add(updates, "Check Every Day", #selector(toggleCheck)).state = checkUpdates ? .on : .off
+            add(updates, "Install Automatically", checkUpdates ? #selector(toggleAuto) : nil).state = autoUpdate ? .on : .off
+            add(menu, "Updates", nil).submenu = updates
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit TinyVoice", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }

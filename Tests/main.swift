@@ -121,5 +121,11 @@ check(d.release(at: 40.1), .cancel)
 check(d.press(at: 42), .start)
 check(d.release(at: 42.1), .cancel)
 
+// Updates
+check(Updater.isNewer("0.10.0", than: "0.9.1"), true)
+check(Updater.isNewer("1.0.0", than: "0.9.9"), true)
+check(Updater.isNewer("0.2.0", than: "0.2.0"), false)
+check(Updater.isNewer("0.1.9", than: "0.2.0"), false)
+
 print(failures == 0 ? "All tests pass" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

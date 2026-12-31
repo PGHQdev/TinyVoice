@@ -27,7 +27,7 @@ $(APP): $(ASR) Info.plist LICENSE LICENSE-silero-vad $(wildcard Sources/*)
 
 test:
 	@mkdir -p build
-	swiftc -swift-version 5 Tests/main.swift Sources/TextCleaner.swift Sources/Dictionary.swift Sources/History.swift Sources/HoldDetector.swift -o build/tests
+	swiftc -swift-version 5 Tests/main.swift Sources/TextCleaner.swift Sources/Dictionary.swift Sources/History.swift Sources/HoldDetector.swift Sources/Updater.swift -o build/tests
 	./build/tests
 
 install: app
@@ -36,17 +36,21 @@ install: app
 	cp -R $(APP) /Applications/
 	open /Applications/TinyVoice.app
 
-# The two files that install.sh downloads from a GitHub release.
-# The ad-hoc signature keeps the developer's name out of the public app. Signing over a certificate
-# signature leaves the name in the file, so remove that signature first.
+# The files that install.sh and the updater download from a GitHub release.
+# The self-signed "TinyVoice" certificate keeps the developer's name out of the public app. Every release needs the
+# same one: with another certificate, installed copies refuse the update and macOS forgets their permissions.
+# Signing over a signature leaves the old name in the file, so remove that signature first.
+RELEASE_SIGN ?= TinyVoice
 dist: app
-	rm -rf build/dist build/TinyVoice.zip build/TinyVoice.zip.sha256
+	rm -rf build/dist
 	mkdir build/dist
 	cp -R $(APP) build/dist/
 	codesign --remove-signature build/dist/TinyVoice.app
-	codesign --force --sign - build/dist/TinyVoice.app
+	codesign --force --sign "$(RELEASE_SIGN)" build/dist/TinyVoice.app
+	codesign -d -r- build/dist/TinyVoice.app 2>/dev/null | grep -q 'certificate leaf = H"'
 	! grep -rqa 'Apple Development\|Developer ID' build/dist
-	ditto -c -k --norsrc --keepParent build/dist/TinyVoice.app build/TinyVoice.zip
-	cd build && shasum -a 256 TinyVoice.zip > TinyVoice.zip.sha256
+	ditto -c -k --norsrc --keepParent build/dist/TinyVoice.app build/dist/TinyVoice.zip
+	cd build/dist && shasum -a 256 TinyVoice.zip > TinyVoice.zip.sha256
+	plutil -extract CFBundleShortVersionString raw -o build/dist/version.txt Info.plist
 
 .PHONY: app test install dist

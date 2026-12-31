@@ -36,7 +36,9 @@ Now hold **Right Option**, speak, and release. 🎉
 <details>
 <summary>🔄 Update or uninstall</summary>
 
-Run the same command to update. macOS asks for the two permissions again after an update, because the release has no Apple developer certificate.
+TinyVoice checks GitHub once a day and installs a new version after your Mac is unused for five minutes. It does not restart by itself while you have dictations that are not saved. In the menu, under Updates, you can check now, turn off automatic installs, or turn off the daily check. An update installs only if it has the same signature as your copy.
+
+Version 0.1.0 cannot update itself. Run the install command again, and allow the two permissions one more time.
 
 To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applications. Your history and dictionary stay in `~/Library/Application Support/TinyVoice` until you delete that folder.
 
@@ -44,13 +46,14 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 
 ## 💛 Why TinyVoice
 
-- 🔒 **Private.** Speech recognition runs on your Mac, and the app makes no network requests.
+- 🔒 **Private.** Speech recognition runs on your Mac. The app goes online only to check GitHub for updates and download them. You can turn off the automatic checks.
 - ✈️ **Works offline.** The speech model is inside the app.
 - ⚡ **Fast.** On an M1, text is typically ready about 0.25 s after you release the key.
 - 🪶 **Tiny.** 43 MB with the model, and about 67 MB of memory while it waits.
 - 🧹 **Clean text.** It removes fillers like "um" and doubled small words. It does not rewrite your sentences.
 - 📖 **Learns your words.** A dictionary for names, plus corrections it can repeat for you.
 - 🎧 **Keeps your music at full quality.** If your default microphone is a Bluetooth headset, it uses the Mac's own microphone when the lid is open.
+- 🔄 **Updates itself.** New versions install while you are away from your Mac, or when you choose.
 - 🔴 **Microphone off by default.** It runs only while you dictate.
 
 ## 🥊 TinyVoice vs Wispr Flow
@@ -107,7 +110,7 @@ The first form helps TinyVoice hear a name. At most 32 such words have an effect
 Yes. It is MIT-licensed, with no paid plan and no word limit.
 
 **Does it send my voice anywhere?**<br>
-No. Audio is processed in memory on your Mac and is not saved.
+No. Audio is processed in memory on your Mac and is not saved. The app goes online only to check GitHub for updates and download them. You can turn off the automatic checks.
 
 **How accurate is it?**<br>
 It got about 95 of 100 words right in our test on 60 LibriSpeech recordings. It uses [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), a small open speech model.
@@ -122,7 +125,7 @@ You can read [`install.sh`](install.sh) first. It downloads the latest release, 
 
 To build from source, you need the Xcode Command Line Tools and [Rust](https://rustup.rs). `make install` builds the app and puts it in Applications. The first build downloads about 36 MB. Without an Apple Development certificate, macOS asks for the permissions again after each rebuild.
 
-`make dist` makes the two files to attach to a GitHub release: `TinyVoice.zip` and `TinyVoice.zip.sha256`.
+To release, raise both version numbers in `Info.plist` and run `make dist`. Then attach `TinyVoice.zip`, `TinyVoice.zip.sha256` and `version.txt` from `build/dist` to a GitHub release. This needs the self-signed `TinyVoice` certificate in your keychain. Builds from source do not update themselves.
 
 `make test` runs the tests. To run audio files through the dictation path:
 

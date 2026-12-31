@@ -20,11 +20,15 @@ Yes. TinyVoice does the same main job: hold a key, speak, get text. It costs not
 
 ### Does TinyVoice send my voice to a server?
 
-No. The app makes no network requests. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off.
+No. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off. The app goes online only to check GitHub for updates and download them. You can turn off the automatic checks.
 
 ### Does it work offline?
 
 Yes. The speech model is inside the app. You need the internet only to install or update.
+
+### How does it update?
+
+TinyVoice checks GitHub once a day and installs a new version after your Mac is unused for five minutes. It waits while you have dictations that are not saved. You can choose to install updates yourself, or turn off the check. An update installs only if it has the same signature as your copy.
 
 ### Is the microphone always on?
 

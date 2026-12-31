@@ -22,6 +22,24 @@ if CommandLine.arguments.dropFirst().first == "--transcribe" {
     exit(0)
 }
 
+// `TinyVoice --update [folder URL]` installs the latest version without the menu bar app. It does not restart a running one.
+if CommandLine.arguments.dropFirst().first == "--update" {
+    let source = CommandLine.arguments.dropFirst(2).first.flatMap { URL(string: $0) } ?? Updater.releases
+    Task.detached {
+        do {
+            if let version = try await Updater.check(source) {
+                try Updater.install(await Updater.download(source))
+                print("Updated from \(Updater.version) to \(version)")
+            } else { print("\(Updater.version) is up to date") }
+            exit(0)
+        } catch {
+            print("Update error: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
+    dispatchMain()
+}
+
 let application = NSApplication.shared // must exist before App makes its menu bar item
 let app = App()
 application.delegate = app
