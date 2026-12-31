@@ -1,6 +1,6 @@
 # TinyVoice
 
-> Hold a key, speak, and your words appear at the cursor in any Mac app. A free, open-source Wispr Flow alternative that runs on your Mac. 41 MB, no account.
+> Hold a key, speak, and your words appear at the cursor in any Mac app. A free, open-source Wispr Flow alternative that runs on your Mac. 43 MB, no account.
 
 - Price: free, MIT license
 - Needs: Mac with Apple silicon, macOS 13 or later

@@ -5,12 +5,12 @@
 ### Hold a key. Speak. It's typed. ✨
 
 **Free, open-source dictation for Mac.** A tiny [Wispr Flow](https://wisprflow.ai) alternative that runs on your Mac.<br>
-🔒 No cloud · 💸 No subscription · 👤 No account · 🪶 41 MB
+🔒 No cloud · 💸 No subscription · 👤 No account · 🪶 43 MB
 
 [![Latest release](https://img.shields.io/github/v/release/PGHQdev/TinyVoice?color=ff9f0a&label=release)](https://github.com/PGHQdev/TinyVoice/releases/latest)
 [![MIT license](https://img.shields.io/github/license/PGHQdev/TinyVoice?color=141414)](LICENSE)
 ![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B%20·%20Apple%20silicon-141414?logo=apple)
-[![GitHub stars](https://img.shields.io/github/stars/PGHQdev/TinyVoice?style=social)](https://github.com/PGHQdev/TinyVoice/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/PGHQdev/TinyVoice?style=social)](https://github.com/PGHQdev/TinyVoice)
 
 [🌐 Website and live demo](https://pghqdev.github.io/TinyVoice/) · [⚡ Install](#-install) · [⌨️ Use](#%EF%B8%8F-use) · [❓ FAQ](#-faq)
 
@@ -47,10 +47,10 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 - 🔒 **Private.** Speech recognition runs on your Mac, and the app makes no network requests.
 - ✈️ **Works offline.** The speech model is inside the app.
 - ⚡ **Fast.** On an M1, text is typically ready about 0.25 s after you release the key.
-- 🪶 **Tiny.** 41 MB with the model, and about 67 MB of memory while it waits.
-- 🧹 **Clean text.** "Um", "uh" and doubled small words go. Your sentences stay yours.
+- 🪶 **Tiny.** 43 MB with the model, and about 67 MB of memory while it waits.
+- 🧹 **Clean text.** It removes fillers like "um" and doubled small words. It does not rewrite your sentences.
 - 📖 **Learns your words.** A dictionary for names, plus corrections it can repeat for you.
-- 🎧 **Keeps your music at full quality.** With Bluetooth headphones, it uses the Mac's own microphone.
+- 🎧 **Keeps your music at full quality.** If your default microphone is a Bluetooth headset, it uses the Mac's own microphone when the lid is open.
 - 🔴 **Microphone off by default.** It runs only while you dictate.
 
 ## 🥊 TinyVoice vs Wispr Flow
@@ -62,7 +62,7 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 | 🔓 Source code | Open, MIT | Closed |
 | 💻 Platforms | Mac with Apple silicon | Mac, Windows, Linux, iPhone, iPad, Android |
 | 🌍 Languages | English | Many |
-| ✍️ AI rewriting | No, only filler words go | Yes |
+| ✍️ AI rewriting | No, it removes filler words | Yes |
 
 <sub>From Wispr Flow's [pricing](https://wisprflow.ai/pricing) and [data controls](https://wisprflow.ai/data-controls) pages, December 2026. TinyVoice is not affiliated with Wispr Flow.</sub>
 
@@ -88,7 +88,7 @@ TinyVoice removes "um", "uh" and doubled small words, such as "the the". It does
 
 TinyVoice saves your last 1,000 dictations in `~/Library/Application Support/TinyVoice/history.json`. The file is not encrypted. Turn off Save History in the menu to keep new dictations in memory only.
 
-Choose Correct on a dictation to fix its text. TinyVoice then offers to make the same replacement in every future dictation.
+Choose Correct on a dictation to fix its text. For a fix of one to three words, TinyVoice offers to make the same replacement in every future dictation.
 
 ### 📖 Dictionary
 
