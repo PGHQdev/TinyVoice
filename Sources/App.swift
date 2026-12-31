@@ -107,7 +107,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
                     } else {
                         languages.failed(language, "\(error)")
                         problem = languages.problem
-                        pill.show(.message("\(language.name) did not load. English is on"))
+                        // The bubble of a running dictation shows that the microphone is on.
+                        if !hotkey.isActive { pill.show(.message("\(language.name) did not load. English is on")) }
                     }
                 }
             }

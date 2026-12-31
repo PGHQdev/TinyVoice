@@ -24,14 +24,14 @@ enum TextCleaner {
     /// So "a new line of products" stays text. The fillers go after this, because their commas mark pauses too.
     private static func follow(_ raw: String) -> String {
         let command = try! NSRegularExpression(
-            pattern: "(?i)(?:^|(?<=[.,!?;:…\\n]))\\s*(new line|new paragraph|scratch that)(?:[.,!?;:…]+|$)\\s*")
+            pattern: "(?i)(?:^|(?<=[.,!?;:…\\n]))\\s*(?:u[mh]+\\s+)*(new line|new paragraph|scratch that)(?:\\s+u[mh]+)*(?:[.,!?;:…]+|$)\\s*")
         var out = "", rest = raw, fresh = false
         func append(_ raw: String) {
             let part = english(raw.trimmingCharacters(in: .whitespacesAndNewlines))
             guard !part.isEmpty else { return }
             // Words such as iPhone, macOS and e.g. keep their own case.
             let word = part.prefix { !$0.isWhitespace }
-            let isSpecial = word.dropFirst().contains(where: \.isUppercase) || word.dropLast().contains(".")
+            let isSpecial = word.dropFirst().contains(where: \.isUppercase) || word.range(of: "\\.\\p{L}", options: .regularExpression) != nil
             out += fresh && !isSpecial ? part.prefix(1).uppercased() + part.dropFirst() : part
             fresh = false
         }
@@ -45,18 +45,19 @@ enum TextCleaner {
                 // The comma belongs to the pause.
                 out = out.trimmingCharacters(in: .whitespaces).replacing("[,;:]$", "") + (name == "new line" ? "\n" : "\n\n")
             }
-            fresh = true
+            // After an undone line break, the words can continue a sentence.
+            fresh = out.trimmingCharacters(in: .whitespaces).last.map { !$0.isLetter && !$0.isNumber } ?? true
         }
         append(rest)
         return out.replacing("[ \\t]+$", "")
     }
 
-    /// Without the last sentence. Directly after a new line, only without that line break.
+    /// Without the last sentence. In doubt, it keeps text. Directly after a new line, only without that line break.
     private static func scratched(_ text: String) -> String {
         let kept = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.last == "\n" { return kept + " " }
-        // The period in "3.5", "Dr. Smith" or "e.g. this" is no end.
-        let end = "\\n+|(?<!\\b(?:Mr|Mrs|Ms|Dr|Prof|St|vs))(?<!\\.\\p{L})[.!?…]+[\"”’')]*\\s+(?!\\p{Ll})"
+        if text.last == "\n" { return kept.isEmpty ? "" : kept + " " }
+        // The period in "3.5", "Dr. Smith" or "e.g. this" is no end. "At 5 p.m. Bring food" has one.
+        let end = "\\n+|(?<!\\b(?:Mr|Mrs|Ms|Dr|Prof|Mt|vs))(?:(?<!\\.\\p{L})|(?=\\.\\s+(?![\\s\\p{Ll}])))[.!?…]+[\"”’')]*\\s+"
         let matches = try! NSRegularExpression(pattern: end).matches(in: kept, range: NSRange(kept.startIndex..., in: kept))
         return matches.last.map { String(kept[..<Range($0.range, in: kept)!.upperBound]) } ?? ""
     }

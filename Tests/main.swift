@@ -55,10 +55,22 @@ for (raw, want) in [
     ("One. Two, new line, three, scratch that, four.", "One. Two\nFour."),
     ("I met Dr. Smith today, scratch that, I met Jones.", "I met Jones."),
     ("I like fruit, e.g. apples, scratch that, I like tea.", "I like tea."),
-    ("The U.S. Army came, scratch that, they left.", "They left."),
+    ("The U.S. Army came, scratch that, they left.", "The U.S. They left."), // in doubt, keep
     ("He said \"go.\" Then left, scratch that.", "He said \"go.\""),
     ("Use this, new line, macOS works.", "Use this\nmacOS works."),
     ("Fruit, new line, e.g. apples.", "Fruit\ne.g. apples."),
+    ("Dear team, um new line, thanks.", "Dear team\nThanks."),
+    ("Um new line, hello.", "\nHello."),
+    ("Keep this sentence. iPhone sales fell, scratch that.", "Keep this sentence."),
+    ("Ship it today. macOS is next, scratch that.", "Ship it today."),
+    ("I live in the U.S. Call me, scratch that.", "I live in the U.S."),
+    ("Meet at 5 p.m. Bring food, scratch that.", "Meet at 5 p.m."),
+    ("I live on Main St. Call me, scratch that.", "I live on Main St."),
+    ("I saw Mt. Fuji, scratch that, Kyoto.", "Kyoto."),
+    ("New line, scratch that, hello.", "Hello."),
+    ("Keep this, new line, scratch that, and more.", "Keep this and more."),
+    ("Hello, new line, well... maybe.", "Hello\nWell... maybe."),
+    ("Meet Monday, scratch that, so... Tuesday.", "So... Tuesday."),
     ("Scratch that, scratch that, new line, scratch that.", ""),
 ] { check(TextCleaner.clean(raw), want) }
 check(TextCleaner.clean("One, new line, two.", commands: false), "One, new line, two.")
