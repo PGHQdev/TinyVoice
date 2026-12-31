@@ -5,9 +5,10 @@
 	<key>CFBundleIdentifier</key><string>dev.tinyvoice.TinyVoice</string>
 	<key>CFBundleName</key><string>TinyVoice</string>
 	<key>CFBundleExecutable</key><string>TinyVoice</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>0.2.0</string>
-	<key>CFBundleVersion</key><string>2</string>
+	<key>CFBundleShortVersionString</key><string>0.3.0</string>
+	<key>CFBundleVersion</key><string>3</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>
 	<key>NSMicrophoneUsageDescription</key><string>TinyVoice turns your speech into text on this Mac. Audio never leaves it.</string>

@@ -13,14 +13,14 @@ $(ASR): vendor/models/tinypar.tpar
 	MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --release --features c-api --manifest-path vendor/tinyasr/Cargo.toml
 	@touch $@
 
-$(APP): $(ASR) Info.plist LICENSE LICENSE-silero-vad $(wildcard Sources/*)
+$(APP): $(ASR) Info.plist LICENSE LICENSE-silero-vad $(wildcard Sources/* Resources/*)
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	swiftc -O -swift-version 5 -target arm64-apple-macos13.0 -import-objc-header Sources/bridge.h \
 		-Xcc -Ivendor/tinyasr/include Sources/*.swift $(ASR) -Xlinker -dead_strip -o $@/Contents/MacOS/TinyVoice
 	strip -x $@/Contents/MacOS/TinyVoice
 	cp Info.plist $@/Contents/
-	cp vendor/models/* $@/Contents/Resources/
+	cp vendor/models/* Resources/* $@/Contents/Resources/
 	cp LICENSE LICENSE-silero-vad $@/Contents/Resources/
 	cp vendor/tinyasr/LICENSE $@/Contents/Resources/LICENSE-tinyasr
 	codesign --force --sign "$(SIGN)" $@

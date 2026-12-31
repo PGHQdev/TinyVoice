@@ -69,8 +69,10 @@ final class Recorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     /// The state between dictations.
     private func idle() {
         if session?.isRunning == true { session?.stopRunning() }
+        // Without permission, a touch of the microphone opens a system dialog. Only the setup may cause that.
+        let allowed = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         // Do not touch a headset microphone between dictations: it can put media at call quality.
-        if let chosen = Microphone.choose(), Microphone.isBluetooth(chosen) { discard() } else { try? build() }
+        if !allowed || Microphone.choose().map(Microphone.isBluetooth) == true { discard() } else { try? build() }
         // Runs after the last samples arrive.
         delivery.sync { sink = nil }
     }

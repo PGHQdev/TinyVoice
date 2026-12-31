@@ -54,6 +54,7 @@ final class Hotkey {
             },
             userInfo: Unmanaged.passUnretained(self).toOpaque())
         else { return false }
+        if let old = self.tap { CFMachPortInvalidate(old) }
         self.tap = tap
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
         return true

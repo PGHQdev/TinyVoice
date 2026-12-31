@@ -67,7 +67,7 @@ main() {
 
   open "$app"
   echo "Installed $app"
-  echo "Allow Microphone and Accessibility when macOS asks. Then hold Right Option and speak."
+  echo "If this is a new install, the TinyVoice window guides you through the setup."
 }
 
 main

@@ -1,9 +1,8 @@
 import AppKit
 import AVFoundation
-import ServiceManagement
 import SwiftUI
 
-final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let pill = Pill()
     private let recorder = Recorder()
@@ -18,6 +17,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let history = History()
     private let dictionary = DictionaryModel()
     private var window: NSWindow?
+    private var setup: (window: NSWindow, model: SetupModel)?
     private var saveHistory: Bool {
         get { UserDefaults.standard.object(forKey: "saveHistory") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "saveHistory") }
@@ -61,9 +61,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
-        AVCaptureDevice.requestAccess(for: .audio) { [self] ok in if ok { recorder.prepare() } }
-        AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { recorder.prepare() }
         installHotkey()
+        if SetupModel.needed {
+            openSetup()
+        } else {
+            // Also for a user who allowed everything in a version without the setup.
+            UserDefaults.standard.set(true, forKey: "setupDone")
+        }
         if Updater.isRelease {
             // The next check can be a day away, so remember a version that an earlier run found.
             if let found = UserDefaults.standard.string(forKey: "update") {
@@ -72,6 +77,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.updateTick() }
             timer.tolerance = 30
         }
+    }
+
+    /// The app has no Dock icon, so a second start from the launcher must show something.
+    func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
+        if setup != nil || SetupModel.needed { openSetup() } else { openWindow() }
+        return false
     }
 
     private func showIcon() {
@@ -143,6 +154,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         try history.add(text, app: NSWorkspace.shared.frontmostApplication?.localizedName, save: saveHistory)
                     } catch { problem = "History error: \(error.localizedDescription)" }
                     Paster.paste(text + " ")
+                    setup?.model.heard = text
                 }
             }
         }
@@ -174,7 +186,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Nobody is at the Mac, and a restart loses nothing.
     private var isUnused: Bool {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!) > 300
-            && !isBusy && window?.isVisible != true && !hasUnsaved
+            && !isBusy && window?.isVisible != true && setup == nil && !hasUnsaved
     }
 
     private func installUpdate(automatic: Bool) {
@@ -240,11 +252,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        if !hasKeyboard {
-            add(menu, "Allow Accessibility…", #selector(openSettings), "Privacy_Accessibility")
-        }
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .denied {
-            add(menu, "Allow Microphone…", #selector(openSettings), "Privacy_Microphone")
+        // The user removed the permission: wait for it again.
+        if hasKeyboard, !AXIsProcessTrusted() { installHotkey() }
+        if !hasKeyboard || AVCaptureDevice.authorizationStatus(for: .audio) != .authorized {
+            add(menu, "Finish Setup…", #selector(openSetup))
         }
         add(menu, problem ?? (ready ? "Hold \(hotkey.key.title) and speak" : "The model loads…"), nil)
         if updating {
@@ -271,7 +282,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add(menu, "Hold Key", nil).submenu = keys
         add(menu, "Save History", #selector(toggleHistory)).state = saveHistory ? .on : .off
-        add(menu, "Open at Login", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
+        add(menu, "Open at Login", #selector(toggleLogin)).state = LoginItem.isOn ? .on : .off
+        add(menu, "Setup…", #selector(openSetup))
         if Updater.isRelease {
             let updates = NSMenu()
             add(updates, "Version \(Updater.version)", nil)
@@ -294,8 +306,36 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    @objc private func openSettings(_ item: NSMenuItem) {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(item.representedObject!)")!)
+    @objc private func openSetup() {
+        if setup == nil {
+            let model = SetupModel()
+            model.onKey = { [weak self] in self?.use($0) }
+            model.onMicrophone = { [weak self] in self?.recorder.prepare() }
+            model.onFront = { [weak self] in self?.showSetup() }
+            model.onDone = { [weak self] in self?.setup?.window.close() }
+            model.watch()
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SetupView(model: model)))
+            w.title = "TinyVoice Setup"
+            w.styleMask = [.titled, .closable, .miniaturizable]
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.center()
+            setup = (w, model)
+        }
+        showSetup()
+    }
+
+    private func showSetup() {
+        // With a Dock icon, the window is easy to find again behind System Settings.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        setup?.window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_: Notification) {
+        setup?.model.stop()
+        setup = nil
+        NSApp.setActivationPolicy(.accessory)
     }
 
     @objc private func copyText(_ item: NSMenuItem) {
@@ -303,8 +343,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func chooseKey(_ item: NSMenuItem) {
+        use(HoldKey(rawValue: item.representedObject as! String)!)
+    }
+
+    private func use(_ key: HoldKey) {
         if hotkey.isActive { handle(.cancel) }
-        hotkey.key = HoldKey(rawValue: item.representedObject as! String)!
+        hotkey.key = key
+        if let model = setup?.model, model.key != key { model.key = key }
     }
 
     @objc private func toggleHistory() { saveHistory.toggle() }
@@ -331,14 +376,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a"), ("Close", "performClose:", "w"),
         ] { edit.addItem(withTitle: title, action: Selector((action)), keyEquivalent: key) }
         let main = NSMenu()
-        main.addItem(withTitle: "", action: nil, keyEquivalent: "") // the first item is the app menu
+        let app = NSMenu()
+        app.addItem(withTitle: "Quit TinyVoice", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        main.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = app // the first item is the app menu
         main.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
         return main
     }
 
     @objc private func toggleLogin() {
-        let app = SMAppService.mainApp
-        do { try app.status == .enabled ? app.unregister() : app.register() } catch {
+        do { try LoginItem.set(!LoginItem.isOn) } catch {
             problem = "Login item error: \(error.localizedDescription)"
         }
     }

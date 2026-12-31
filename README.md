@@ -26,12 +26,12 @@ Paste this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh
 ```
 
-You need an Apple silicon Mac (M1 or later) with macOS 13 or later. Then allow two permissions when macOS asks:
+You need an Apple silicon Mac (M1 or later) with macOS 13 or later. TinyVoice opens and guides you through two permissions, your key and a first test:
 
 - 🎤 **Microphone**, to hear you.
 - ♿ **Accessibility**, to see the hold key and paste the text.
 
-Now hold **Right Option**, speak, and release. 🎉
+Then hold your key, speak, and release. 🎉 The app lives in the menu bar, where **Setup…** opens the guide again.
 
 <details>
 <summary>🔄 Update or uninstall</summary>
