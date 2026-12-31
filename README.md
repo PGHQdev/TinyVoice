@@ -1,30 +1,72 @@
-# TinyVoice
+<div align="center">
 
-Dictation for Mac. Hold a key, speak, release: the text appears at your cursor, in any app.
+# 🎙️ TinyVoice
 
-- Free and open source. No account and no subscription.
-- Private. Speech recognition runs on your Mac, and the app makes no network requests.
-- Small. The app is about 41 MB, model included.
-- Fast. On an M1, text is typically ready about 0.25 s after you release the key.
+### Hold a key. Speak. It's typed. ✨
 
-English only for now. It uses [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR).
+**Free, open-source dictation for Mac.** A tiny [Wispr Flow](https://wisprflow.ai) alternative that runs on your Mac.<br>
+🔒 No cloud · 💸 No subscription · 👤 No account · 🪶 41 MB
 
-## Install
+[![Latest release](https://img.shields.io/github/v/release/PGHQdev/TinyVoice?color=ff9f0a&label=release)](https://github.com/PGHQdev/TinyVoice/releases/latest)
+[![MIT license](https://img.shields.io/github/license/PGHQdev/TinyVoice?color=141414)](LICENSE)
+![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B%20·%20Apple%20silicon-141414?logo=apple)
+[![GitHub stars](https://img.shields.io/github/stars/PGHQdev/TinyVoice?style=social)](https://github.com/PGHQdev/TinyVoice/stargazers)
 
-You need an Apple silicon Mac with macOS 13 or later.
+[🌐 Website and live demo](https://pghqdev.github.io/TinyVoice/) · [⚡ Install](#-install) · [⌨️ Use](#%EF%B8%8F-use) · [❓ FAQ](#-faq)
+
+<img src="docs/demo.svg" alt="TinyVoice demo: hold Right Option, speak, release, and the text appears at the cursor" width="820">
+
+</div>
+
+## ⚡ Install
+
+Paste this in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh
 ```
 
-Then allow two permissions when macOS asks:
+You need an Apple silicon Mac (M1 or later) with macOS 13 or later. Then allow two permissions when macOS asks:
 
-- Microphone, to hear you.
-- Accessibility, to see the hold key and paste the text.
+- 🎤 **Microphone**, to hear you.
+- ♿ **Accessibility**, to see the hold key and paste the text.
 
-Run the same command to update. macOS asks for the two permissions again after an update, because the release has no Apple developer certificate. To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applications. Your history and dictionary stay in `~/Library/Application Support/TinyVoice` until you delete that folder.
+Now hold **Right Option**, speak, and release. 🎉
 
-## Use
+<details>
+<summary>🔄 Update or uninstall</summary>
+
+Run the same command to update. macOS asks for the two permissions again after an update, because the release has no Apple developer certificate.
+
+To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applications. Your history and dictionary stay in `~/Library/Application Support/TinyVoice` until you delete that folder.
+
+</details>
+
+## 💛 Why TinyVoice
+
+- 🔒 **Private.** Speech recognition runs on your Mac, and the app makes no network requests.
+- ✈️ **Works offline.** The speech model is inside the app.
+- ⚡ **Fast.** On an M1, text is typically ready about 0.25 s after you release the key.
+- 🪶 **Tiny.** 41 MB with the model, and about 67 MB of memory while it waits.
+- 🧹 **Clean text.** "Um", "uh" and doubled small words go. Your sentences stay yours.
+- 📖 **Learns your words.** A dictionary for names, plus corrections it can repeat for you.
+- 🎧 **Keeps your music at full quality.** With Bluetooth headphones, it uses the Mac's own microphone.
+- 🔴 **Microphone off by default.** It runs only while you dictate.
+
+## 🥊 TinyVoice vs Wispr Flow
+
+| | 🎙️ TinyVoice | Wispr Flow |
+| --- | --- | --- |
+| 💸 Price | Free | Free with a weekly word limit, or $15 a month |
+| 🧠 Transcription | On your Mac | In the cloud |
+| 🔓 Source code | Open, MIT | Closed |
+| 💻 Platforms | Mac with Apple silicon | Mac, Windows, Linux, iPhone, iPad, Android |
+| 🌍 Languages | English | Many |
+| ✍️ AI rewriting | No, only filler words go | Yes |
+
+<sub>From Wispr Flow's [pricing](https://wisprflow.ai/pricing) and [data controls](https://wisprflow.ai/data-controls) pages, December 2026. TinyVoice is not affiliated with Wispr Flow.</sub>
+
+## ⌨️ Use
 
 | Action | Keys |
 | --- | --- |
@@ -42,13 +84,13 @@ The menu bar icon has your last five dictations, the history and dictionary wind
 
 TinyVoice removes "um", "uh" and doubled small words, such as "the the". It does not rewrite your sentences.
 
-### History
+### 🕘 History
 
 TinyVoice saves your last 1,000 dictations in `~/Library/Application Support/TinyVoice/history.json`. The file is not encrypted. Turn off Save History in the menu to keep new dictations in memory only.
 
 Choose Correct on a dictation to fix its text. TinyVoice then offers to make the same replacement in every future dictation.
 
-### Dictionary
+### 📖 Dictionary
 
 Add entries in the window, or edit `dictionary.txt` in the same folder. Use one entry per line:
 
@@ -59,7 +101,24 @@ my email -> me@example.com
 
 The first form helps TinyVoice hear a name. At most 32 such words have an effect. The second replaces spoken text with written text.
 
-## Develop
+## ❓ FAQ
+
+**Is TinyVoice free?**<br>
+Yes. It is MIT-licensed, with no paid plan and no word limit.
+
+**Does it send my voice anywhere?**<br>
+No. Audio is processed in memory on your Mac and is not saved.
+
+**How accurate is it?**<br>
+It got about 95 of 100 words right in our test on 60 LibriSpeech recordings. It uses [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), a small open speech model.
+
+**Does it work on Intel Macs, Windows or Linux?**<br>
+No. It needs a Mac with Apple silicon.
+
+**Is it safe to run the install command?**<br>
+You can read [`install.sh`](install.sh) first. It downloads the latest release, checks it against its checksum, and puts it in Applications. The app is not notarized by Apple.
+
+## 🛠️ Develop
 
 To build from source, you need the Xcode Command Line Tools and [Rust](https://rustup.rs). `make install` builds the app and puts it in Applications. The first build downloads about 36 MB. Without an Apple Development certificate, macOS asks for the permissions again after each rebuild.
 
@@ -71,11 +130,15 @@ To build from source, you need the Xcode Command Line Tools and [Rust](https://r
 build/TinyVoice.app/Contents/MacOS/TinyVoice --transcribe speech.wav
 ```
 
-## Limits
+## 🚧 Limits
 
 - If the default microphone is a Bluetooth headset, TinyVoice uses the built-in one. This keeps your media at full quality. With the lid closed, or on a Mac without a built-in microphone, it uses the headset.
 - Paste sends Cmd+V by key position, so it fails on the plain Dvorak layout.
 
-## License
+## ⭐ Like it?
+
+Star the repo, so more people can find it. Found a bug? [Open an issue](https://github.com/PGHQdev/TinyVoice/issues).
+
+## 📄 License
 
 MIT. TinyASR and its models are Apache-2.0. Silero VAD is MIT.

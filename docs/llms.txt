@@ -1,0 +1,55 @@
+# TinyVoice
+
+> Hold a key, speak, and your words appear at the cursor in any Mac app. A free, open-source Wispr Flow alternative that runs on your Mac. 41 MB, no account.
+
+- Price: free, MIT license
+- Needs: Mac with Apple silicon, macOS 13 or later
+- Language: English
+- Install: `curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh`
+- Source: https://github.com/PGHQdev/TinyVoice
+
+## Questions
+
+### What is TinyVoice?
+
+TinyVoice is a free, open-source dictation app for Mac. You hold a key, speak and release, and the text appears at your cursor in any app. Speech recognition runs on your Mac.
+
+### Is TinyVoice a free alternative to Wispr Flow?
+
+Yes. TinyVoice does the same main job: hold a key, speak, get text. It costs nothing, has no word limit and works offline. Wispr Flow does more: it rewrites your text with AI, supports many languages and runs on other platforms.
+
+### Does TinyVoice send my voice to a server?
+
+No. The app makes no network requests. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off.
+
+### Does it work offline?
+
+Yes. The speech model is inside the app. You need the internet only to install or update.
+
+### Is the microphone always on?
+
+No. The microphone runs only while you dictate. A small turning circle shows that it is starting, and bars show that it hears you.
+
+### Which Macs does it support?
+
+Macs with Apple silicon (M1 or later) and macOS 13 Ventura or later. Intel Macs are not supported.
+
+### Which languages does it support?
+
+English only for now.
+
+### How accurate is it?
+
+In our test on 60 LibriSpeech recordings, it got about 95 of 100 words right. It uses TinyASR, a small open speech model. For names and jargon, add your own words to the dictionary.
+
+### Why does it need Accessibility permission?
+
+macOS requires it for any app that watches a key in other apps and pastes text into them. TinyVoice uses it for the hold key and the paste.
+
+### Is the install command safe?
+
+The script and the app are open source, so you can read both first. The script downloads the latest GitHub release, checks it against its checksum, and puts it in Applications. The app is not notarized by Apple.
+
+### How do I uninstall it?
+
+Turn off Open at Login, quit TinyVoice and delete it from Applications. To remove your history and dictionary too, delete the TinyVoice folder in ~/Library/Application Support.

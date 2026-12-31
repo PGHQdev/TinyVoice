@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyVoice: free, open-source dictation for Mac</title>
+<meta name="description" content="Hold a key, speak, and your words appear at the cursor in any Mac app. A free, open-source Wispr Flow alternative that runs on your Mac. 41 MB, no account.">
+<link rel="canonical" href="https://pghqdev.github.io/TinyVoice/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23141414'/%3E%3Cg fill='%23ff9f0a'%3E%3Crect x='6' y='12' width='4' height='8' rx='2'/%3E%3Crect x='14' y='6' width='4' height='20' rx='2'/%3E%3Crect x='22' y='10' width='4' height='12' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#ff9f0a">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pghqdev.github.io/TinyVoice/">
+<meta property="og:title" content="TinyVoice: free, open-source dictation for Mac">
+<meta property="og:description" content="Hold a key, speak, and your words appear at the cursor in any Mac app. A free, open-source Wispr Flow alternative that runs on your Mac. 41 MB, no account.">
+<meta property="og:image" content="https://pghqdev.github.io/TinyVoice/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="TinyVoice. Hold a key. Speak. It's typed.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "TinyVoice", "description": "Hold a key, speak, and your words appear at the cursor in any Mac app. A free, open-source Wispr Flow alternative that runs on your Mac. 41 MB, no account.", "url": "https://pghqdev.github.io/TinyVoice/", "image": "https://pghqdev.github.io/TinyVoice/og.png", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 13 or later, Apple silicon", "softwareVersion": "0.1.0", "fileSize": "41MB", "isAccessibleForFree": true, "license": "https://opensource.org/license/mit", "downloadUrl": "https://github.com/PGHQdev/TinyVoice/releases/latest", "sameAs": "https://github.com/PGHQdev/TinyVoice", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is TinyVoice?", "acceptedAnswer": {"@type": "Answer", "text": "TinyVoice is a free, open-source dictation app for Mac. You hold a key, speak and release, and the text appears at your cursor in any app. Speech recognition runs on your Mac."}}, {"@type": "Question", "name": "Is TinyVoice a free alternative to Wispr Flow?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. TinyVoice does the same main job: hold a key, speak, get text. It costs nothing, has no word limit and works offline. Wispr Flow does more: it rewrites your text with AI, supports many languages and runs on other platforms."}}, {"@type": "Question", "name": "Does TinyVoice send my voice to a server?", "acceptedAnswer": {"@type": "Answer", "text": "No. The app makes no network requests. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off."}}, {"@type": "Question", "name": "Does it work offline?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The speech model is inside the app. You need the internet only to install or update."}}, {"@type": "Question", "name": "Is the microphone always on?", "acceptedAnswer": {"@type": "Answer", "text": "No. The microphone runs only while you dictate. A small turning circle shows that it is starting, and bars show that it hears you."}}, {"@type": "Question", "name": "Which Macs does it support?", "acceptedAnswer": {"@type": "Answer", "text": "Macs with Apple silicon (M1 or later) and macOS 13 Ventura or later. Intel Macs are not supported."}}, {"@type": "Question", "name": "Which languages does it support?", "acceptedAnswer": {"@type": "Answer", "text": "English only for now."}}, {"@type": "Question", "name": "How accurate is it?", "acceptedAnswer": {"@type": "Answer", "text": "In our test on 60 LibriSpeech recordings, it got about 95 of 100 words right. It uses TinyASR, a small open speech model. For names and jargon, add your own words to the dictionary."}}, {"@type": "Question", "name": "Why does it need Accessibility permission?", "acceptedAnswer": {"@type": "Answer", "text": "macOS requires it for any app that watches a key in other apps and pastes text into them. TinyVoice uses it for the hold key and the paste."}}, {"@type": "Question", "name": "Is the install command safe?", "acceptedAnswer": {"@type": "Answer", "text": "The script and the app are open source, so you can read both first. The script downloads the latest GitHub release, checks it against its checksum, and puts it in Applications. The app is not notarized by Apple."}}, {"@type": "Question", "name": "How do I uninstall it?", "acceptedAnswer": {"@type": "Answer", "text": "Turn off Open at Login, quit TinyVoice and delete it from Applications. To remove your history and dictionary too, delete the TinyVoice folder in ~/Library/Application Support."}}]}]</script>
+<style>
+:root { --orange: #ff9f0a; --ink: #141414; --paper: #f1f2f4; --line: #cfd2d7; --soft: #54585f; --round: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html { color-scheme: light; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 system-ui, sans-serif; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3, .brand { font-family: var(--round); text-wrap: balance; }
+h1 { font-size: clamp(2.9rem, 6.6vw, 5.2rem); line-height: .98; font-weight: 800; letter-spacing: -.035em; }
+h2 { font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin-bottom: 28px; }
+h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 700; }
+code, .cmd { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+
+.top { background: var(--orange); padding-bottom: 72px; }
+nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; text-decoration: none; }
+nav .links { display: flex; gap: 22px; font-weight: 600; }
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding-top: 44px; }
+.hero > * { min-width: 0; }
+.lead { font-size: 1.22rem; line-height: 1.45; margin: 22px 0 30px; max-width: 33em; }
+.cmd { display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; border-radius: 14px; padding: 8px 8px 8px 18px; font-size: .86rem; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 10px 0; scrollbar-width: none; }
+.cmd button { font: 700 .95rem var(--round); background: var(--orange); color: var(--ink); border: 0; border-radius: 9px; min-height: 44px; min-width: 86px; cursor: pointer; }
+.cmd button:hover { background: #ffb340; }
+.cmd :focus-visible { outline-color: #fff; outline-offset: -3px; }
+.need { margin-top: 12px; font-size: .95rem; }
+
+.demo { text-align: center; }
+.note { background: #fff; border-radius: 16px; min-height: 212px; padding: 18px 22px; text-align: left; display: flex; flex-direction: column; }
+.note small { color: var(--soft); font-size: .85rem; }
+.note p { font-size: 1.3rem; line-height: 1.45; margin-top: 8px; min-height: 3.8em; }
+.caret { display: inline-block; width: 2px; height: 1.15em; background: var(--ink); vertical-align: -.2em; margin-left: 1px; }
+.stage { height: 48px; margin-top: auto; display: flex; justify-content: center; }
+.pill { width: 48px; height: 48px; border-radius: 24px; background: var(--ink); display: flex; justify-content: center; align-items: center; gap: 5px; visibility: hidden; }
+.pill i { width: 5px; height: 5px; border-radius: 3px; background: #fff; display: none; }
+.pill.opening, .pill.listening, .pill.working { visibility: visible; }
+.pill.opening::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #ffffffa6; border-right-color: transparent; animation: turn .9s linear infinite; }
+.pill.listening, .pill.working { width: 154px; }
+.pill.listening i, .pill.working i { display: block; }
+.pill.working i { opacity: .25; animation: run .9s linear infinite; animation-delay: calc(var(--i) * 60ms); }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes run { 0%, 40%, 100% { opacity: .25; } 15% { opacity: 1; } }
+.heard { min-height: 3.1em; margin: 14px auto 10px; max-width: 26em; }
+.key { font: 700 1.05rem var(--round); color: var(--ink); background: #fff; border: 0; border-radius: 14px; padding: 0 30px; min-height: 64px; box-shadow: 0 6px 0 #b86d00; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.key.down { transform: translateY(5px); box-shadow: 0 1px 0 #b86d00; }
+.fine { font-size: .9rem; margin-top: 16px; }
+
+section { padding: 76px 0 0; }
+.split { display: grid; grid-template-columns: 1fr 1.7fr; gap: 56px; }
+.split > * { min-width: 0; }
+dl { border-top: 2px solid var(--ink); }
+dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+dt { font: 800 1.3rem/1.25 var(--round); }
+dd p { color: var(--soft); }
+ol { padding: 0; list-style: none; counter-reset: n; }
+ol li { counter-increment: n; display: grid; grid-template-columns: 2.2em 1fr; padding: 0 0 26px; }
+ol li::before { content: counter(n); font: 800 1.3rem/1.25 var(--round); }
+ol li > div { min-width: 0; }
+ol .cmd { margin-top: 12px; }
+kbd { font: 600 .95em var(--round); background: #fff; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); }
+thead th { font: 800 1.1rem var(--round); border-bottom: 2px solid var(--ink); }
+tbody th { font-weight: 500; color: var(--soft); width: 30%; }
+.src { font-size: .9rem; color: var(--soft); margin-top: 16px; max-width: 60em; }
+.faq { columns: 2; column-gap: 56px; }
+.faq div { break-inside: avoid; padding-bottom: 28px; }
+.faq p { margin-top: 6px; color: var(--soft); }
+footer { background: var(--ink); color: #fff; margin-top: 64px; padding: 56px 0; }
+footer h2 { margin-bottom: 20px; }
+footer .cmd { background: #2a2a2a; max-width: 780px; }
+footer p { color: #b9bcc2; margin-top: 28px; }
+footer :focus-visible { outline-color: #fff; }
+@media (max-width: 860px) {
+  .hero, .split { grid-template-columns: 1fr; gap: 40px; }
+  .split { gap: 0; }
+  .hero { padding-top: 20px; }
+  .faq { columns: 1; }
+  dl div { grid-template-columns: 1fr; gap: 4px; }
+  section { padding-top: 60px; }
+}
+@media (max-width: 480px) { .wrap { padding: 0 18px; } nav .links { gap: 16px; } th, td { padding-right: 10px; font-size: .95rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pill::before, .pill i { animation: none !important; } .pill.working i { opacity: .7; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <nav aria-label="Main">
+    <a class="brand" href="#"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23141414'/%3E%3Cg fill='%23ff9f0a'%3E%3Crect x='6' y='12' width='4' height='8' rx='2'/%3E%3Crect x='14' y='6' width='4' height='20' rx='2'/%3E%3Crect x='22' y='10' width='4' height='12' rx='2'/%3E%3C/g%3E%3C/svg%3E" alt="" width="32" height="32">TinyVoice</a>
+    <div class="links"><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/PGHQdev/TinyVoice">GitHub</a></div>
+  </nav>
+  <div class="hero">
+    <div>
+      <h1>Hold a key. Speak. It’s typed.</h1>
+      <p class="lead">TinyVoice is free, open-source dictation for Mac. Your words appear at the cursor in any app, and your voice never leaves your computer.</p>
+      <div class="cmd"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh</code><button type="button" data-copy>Copy</button></div>
+      <p class="need">Paste it in Terminal. Needs an Apple silicon Mac with macOS 13 or later.</p>
+    </div>
+    <div class="demo">
+      <div class="note"><small>Any text field</small><p><span id="text"></span><span class="caret"></span></p><div class="stage"><div class="pill" id="pill"></div></div></div>
+      <p class="heard" id="heard" aria-live="off">Try it here: hold the key and watch.</p>
+      <button type="button" class="key" id="key">⌥ Hold Right Option</button>
+      <p class="fine">Simulation. This page does not use your microphone.</p>
+    </div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="split">
+    <h2>Small on purpose</h2>
+    <dl>
+      <div><dt>$0</dt><dd>No subscription, account or word limit. <p>MIT license. Read it, change it, share it.</p></dd></div>
+      <div><dt>0 requests</dt><dd>The app never uses the network. <p>The speech model is inside it, so dictation works on a plane.</p></dd></div>
+      <div><dt>41 MB</dt><dd>The full app, speech model included. <p>It uses about 67 MB of memory while it waits.</p></dd></div>
+      <div><dt>About 0.25 s</dt><dd>Typical wait after you release the key, on an M1. <p>It transcribes while you speak, so only the last sentence is left.</p></dd></div>
+      <div><dt>Your words</dt><dd>It removes “um” and “uh” and leaves the rest alone. <p>A dictionary teaches it names. When you correct a mistake, it can fix the same one next time.</p></dd></div>
+    </dl>
+  </section>
+
+  <section class="split" id="install">
+    <h2>Install in a minute</h2>
+    <ol>
+      <li><div><h3>Run this in Terminal</h3><div class="cmd"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh</code><button type="button" data-copy>Copy</button></div></div></li>
+      <li><div><h3>Allow two permissions</h3>Microphone, to hear you. Accessibility, to see the hold key and paste the text.</div></li>
+      <li><div><h3>Hold <kbd>⌥ Right Option</kbd> and speak</h3>Start when the bars appear. Release the key to paste. Double-tap it to dictate hands-free, or press <kbd>Esc</kbd> to discard.</div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>TinyVoice or Wispr Flow?</h2>
+    <table>
+      <thead><tr><th scope="col"><span style="position:absolute;clip-path:inset(50%)">Feature</span></th><th scope="col">TinyVoice</th><th scope="col">Wispr Flow</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Price</th><td>Free</td><td>Free with a weekly word limit, or $15 a month</td></tr>
+        <tr><th scope="row">Transcription</th><td>On your Mac</td><td>In the cloud</td></tr>
+        <tr><th scope="row">Source code</th><td>Open, MIT</td><td>Closed</td></tr>
+        <tr><th scope="row">Platforms</th><td>Mac with Apple silicon</td><td>Mac, Windows, Linux, iPhone, iPad, Android</td></tr>
+        <tr><th scope="row">Languages</th><td>English</td><td>Many</td></tr>
+        <tr><th scope="row">AI rewriting</th><td>No, only filler words go</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+    <p class="src">From Wispr Flow’s <a href="https://wisprflow.ai/pricing">pricing</a> and <a href="https://wisprflow.ai/data-controls">data controls</a> pages, December 2026. TinyVoice is not affiliated with Wispr Flow.</p>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <div><h3>What is TinyVoice?</h3><p>TinyVoice is a free, open-source dictation app for Mac. You hold a key, speak and release, and the text appears at your cursor in any app. Speech recognition runs on your Mac.</p></div>
+      <div><h3>Is TinyVoice a free alternative to Wispr Flow?</h3><p>Yes. TinyVoice does the same main job: hold a key, speak, get text. It costs nothing, has no word limit and works offline. Wispr Flow does more: it rewrites your text with AI, supports many languages and runs on other platforms.</p></div>
+      <div><h3>Does TinyVoice send my voice to a server?</h3><p>No. The app makes no network requests. Audio is processed in memory and is not saved. The text of your last 1,000 dictations is saved in a file on your Mac, and you can turn that off.</p></div>
+      <div><h3>Does it work offline?</h3><p>Yes. The speech model is inside the app. You need the internet only to install or update.</p></div>
+      <div><h3>Is the microphone always on?</h3><p>No. The microphone runs only while you dictate. A small turning circle shows that it is starting, and bars show that it hears you.</p></div>
+      <div><h3>Which Macs does it support?</h3><p>Macs with Apple silicon (M1 or later) and macOS 13 Ventura or later. Intel Macs are not supported.</p></div>
+      <div><h3>Which languages does it support?</h3><p>English only for now.</p></div>
+      <div><h3>How accurate is it?</h3><p>In our test on 60 LibriSpeech recordings, it got about 95 of 100 words right. It uses TinyASR, a small open speech model. For names and jargon, add your own words to the dictionary.</p></div>
+      <div><h3>Why does it need Accessibility permission?</h3><p>macOS requires it for any app that watches a key in other apps and pastes text into them. TinyVoice uses it for the hold key and the paste.</p></div>
+      <div><h3>Is the install command safe?</h3><p>The script and the app are open source, so you can read both first. The script downloads the latest GitHub release, checks it against its checksum, and puts it in Applications. The app is not notarized by Apple.</p></div>
+      <div><h3>How do I uninstall it?</h3><p>Turn off Open at Login, quit TinyVoice and delete it from Applications. To remove your history and dictionary too, delete the TinyVoice folder in ~/Library/Application Support.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <h2>Give your fingers a break.</h2>
+  <div class="cmd"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/PGHQdev/TinyVoice/main/install.sh | sh</code><button type="button" data-copy>Copy</button></div>
+  <p><a href="https://github.com/PGHQdev/TinyVoice">Star it on GitHub</a> · <a href="https://github.com/PGHQdev/TinyVoice/issues">Report a problem</a> · Built on <a href="https://huggingface.co/TelegramMessenger/TinyASR">TinyASR</a></p>
+</div></footer>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const code = b.previousElementSibling
+  try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied' }
+  catch { getSelection().selectAllChildren(code); b.textContent = 'Press ⌘C' }
+  setTimeout(() => b.textContent = 'Copy', 1800)
+})
+
+const $ = id => document.getElementById(id), pill = $('pill'), key = $('key')
+for (let i = 0; i < 12; i++) { const bar = document.createElement('i'); bar.style.setProperty('--i', i); pill.append(bar) }
+const lines = [
+  "um let's ship it on Friday and uh go celebrate",
+  "I'll be ten minutes late so uh start without me",
+  "um thanks for the notes I'll fix the the typo today"
+]
+let n = 0, said = [], timers = [], down = false, touched = false
+const later = (f, ms) => timers.push(setTimeout(f, ms))
+const clear = () => { timers.forEach(clearTimeout); timers = [] }
+function press() {
+  if (down) return
+  down = true; clear(); said = []
+  key.classList.add('down'); pill.className = 'pill opening'; $('text').textContent = ''; $('heard').textContent = ''
+  later(() => {
+    pill.className = 'pill listening'
+    const words = lines[n % lines.length].split(' ')
+    const bars = () => { for (const b of pill.children) b.style.height = (said.length < words.length ? 9 + Math.random() * 24 : 9) + 'px'; later(bars, 90) }
+    const speak = () => { if (said.length < words.length) { said.push(words[said.length]); $('heard').textContent = '“' + said.join(' ') + '”'; later(speak, 230) } else $('heard').textContent += ' Now release.' }
+    bars(); later(speak, 150)
+  }, 350)
+}
+function release() {
+  if (!down) return
+  down = false; clear(); key.classList.remove('down')
+  for (const b of pill.children) b.style.height = ''
+  if (!said.length) { pill.className = 'pill'; $('heard').textContent = 'Hold it a little longer.'; return }
+  pill.className = 'pill working'
+  later(() => {
+    const kept = said.filter((w, i) => w !== 'um' && w !== 'uh' && w !== said[i - 1]).join(' ')
+    $('text').textContent = kept[0] ? kept[0].toUpperCase() + kept.slice(1) + '.' : ''
+    pill.className = 'pill'; n++
+  }, 450)
+}
+const user = f => e => { touched = true; f(e) }
+key.addEventListener('pointerdown', user(e => { key.setPointerCapture(e.pointerId); press() }))
+for (const t of ['pointerup', 'pointercancel']) key.addEventListener(t, release)
+key.addEventListener('contextmenu', e => e.preventDefault())
+key.addEventListener('keydown', user(e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press() } }))
+key.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release() })
+addEventListener('keydown', e => { if (e.code === 'AltRight') { touched = true; press() } })
+addEventListener('keyup', e => { if (e.code === 'AltRight') release() })
+addEventListener('blur', release)
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  setTimeout(() => { if (!touched) { press(); setTimeout(() => { if (!touched) release() }, 3100) } }, 900)
+</script>
+</body>
+</html>
