@@ -18,22 +18,28 @@ final class DictionaryModel: ObservableObject {
     }
 }
 
-struct MainView: View {
-    enum Tab: String, CaseIterable { case history = "History", dictionary = "Dictionary" }
+/// The selected tab, so the menu can open the window at the right one.
+final class MainTab: ObservableObject {
+    enum Tab: String, CaseIterable { case history = "History", dictionary = "Dictionary", settings = "Settings" }
+    @Published var tab = Tab.history
+}
 
+struct MainView: View {
     @ObservedObject var history: History
     @ObservedObject var dictionary: DictionaryModel
-    @State var tab = Tab.history
+    let settings: SettingsModel
+    @ObservedObject var selection: MainTab
     @State private var problem: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) } }
+            Picker("", selection: $selection.tab) { ForEach(MainTab.Tab.allCases, id: \.self) { Text($0.rawValue) } }
                 .pickerStyle(.segmented).labelsHidden().fixedSize().padding(10)
             Divider()
-            switch tab {
+            switch selection.tab {
             case .history: HistoryView(history: history, dictionary: dictionary, attempt: attempt)
             case .dictionary: DictionaryView(dictionary: dictionary, attempt: attempt)
+            case .settings: SettingsView(model: settings)
             }
             if let problem {
                 Divider()

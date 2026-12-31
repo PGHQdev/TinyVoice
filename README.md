@@ -7,6 +7,7 @@
 **Free, open-source dictation for Mac.** A tiny [Wispr Flow](https://wisprflow.ai) alternative that runs on your Mac.<br>
 🔒 No cloud · 💸 No subscription · 👤 No account · 🪶 43 MB
 
+[![Tests](https://github.com/PGHQdev/TinyVoice/actions/workflows/test.yml/badge.svg)](https://github.com/PGHQdev/TinyVoice/actions/workflows/test.yml)
 [![Latest release](https://img.shields.io/github/v/release/PGHQdev/TinyVoice?color=ff9f0a&label=release)](https://github.com/PGHQdev/TinyVoice/releases/latest)
 [![MIT license](https://img.shields.io/github/license/PGHQdev/TinyVoice?color=141414)](LICENSE)
 ![macOS 13 or later](https://img.shields.io/badge/macOS-13%2B%20·%20Apple%20silicon-141414?logo=apple)
@@ -31,12 +32,12 @@ You need an Apple silicon Mac (M1 or later) with macOS 13 or later. TinyVoice op
 - 🎤 **Microphone**, to hear you.
 - ♿ **Accessibility**, to see the hold key and paste the text.
 
-Then hold your key, speak, and release. 🎉 The app lives in the menu bar, where **Setup…** opens the guide again.
+Then hold your key, speak, and release. 🎉 The app lives in the menu bar, and Settings can open the guide again.
 
 <details>
 <summary>🔄 Update or uninstall</summary>
 
-TinyVoice checks GitHub once a day and installs a new version after your Mac is unused for five minutes. It does not restart by itself while you have dictations that are not saved. In the menu, under Updates, you can check now, turn off automatic installs, or turn off the daily check. An update installs only if it has the same signature as your copy.
+TinyVoice checks GitHub once a day and installs a new version after your Mac is unused for five minutes. It does not restart by itself while you have dictations that are not saved. In Settings, you can check now, turn off automatic installs, or turn off the daily check. An update installs only if it has the same signature as your copy.
 
 Version 0.1.0 cannot update itself. Run the install command again, and allow the two permissions one more time.
 
@@ -76,6 +77,7 @@ To uninstall, turn off Open at Login, quit TinyVoice and delete it from Applicat
 | Dictate | Hold Right Option, speak, release |
 | Dictate hands-free | Double-tap Right Option. Press it once to finish |
 | Discard | Esc |
+| Paste the last dictation again | Control + Command + V |
 
 The bubble shows when to speak:
 
@@ -83,13 +85,15 @@ The bubble shows when to speak:
 - White bars: speak. Orange bars: hands-free mode is on.
 - Dots with a moving light: TinyVoice transcribes.
 
-The menu bar icon has your last five dictations, the history and dictionary window, the choice of hold key (Right Option, Right Command or Fn), and Open at Login. If you choose Fn, set "Press 🌐 key to" to "Do Nothing" in System Settings > Keyboard.
+If a dictation goes wrong, the bubble says it in words, for example when it hears no speech or when no text field is active.
+
+The menu bar icon has your last five dictations. **Settings…** has the hold key (Right Option, Right Command or Fn), the microphone, Open at Login, history and updates. If you choose Fn, set "Press 🌐 key to" to "Do Nothing" in System Settings > Keyboard.
 
 TinyVoice removes "um", "uh" and doubled small words, such as "the the". It does not rewrite your sentences.
 
 ### 🕘 History
 
-TinyVoice saves your last 1,000 dictations in `~/Library/Application Support/TinyVoice/history.json`. The file is not encrypted. Turn off Save History in the menu to keep new dictations in memory only.
+TinyVoice saves your last 1,000 dictations in `~/Library/Application Support/TinyVoice/history.json`. The file is not encrypted. Turn off Save History in Settings to keep new dictations in memory only.
 
 Choose Correct on a dictation to fix its text. For a fix of one to three words, TinyVoice offers to make the same replacement in every future dictation.
 
@@ -135,7 +139,7 @@ build/TinyVoice.app/Contents/MacOS/TinyVoice --transcribe speech.wav
 
 ## 🚧 Limits
 
-- If the default microphone is a Bluetooth headset, TinyVoice uses the built-in one. This keeps your media at full quality. With the lid closed, or on a Mac without a built-in microphone, it uses the headset.
+- If the default microphone is a Bluetooth headset, TinyVoice uses the built-in one, unless you choose the headset in Settings. This keeps your media at full quality. With the lid closed, or on a Mac without a built-in microphone, it uses the headset.
 - Paste sends Cmd+V by key position, so it fails on the plain Dvorak layout.
 
 ## ⭐ Like it?

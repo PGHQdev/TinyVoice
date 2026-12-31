@@ -178,7 +178,7 @@ struct SetupView: View {
         case .finish:
             VStack(alignment: .leading, spacing: 20) {
                 symbol("waveform")
-                title("TinyVoice lives in the menu bar", "Look for the waveform at the top of the screen. It has your history, your dictionary and all settings.")
+                title("TinyVoice lives in the menu bar", "Look for the waveform at the top of the screen. It has your history, your dictionary and the settings.")
                 VStack(alignment: .leading, spacing: 14) {
                     Toggle("Open TinyVoice when I log in", isOn: Binding(get: { model.opensAtLogin }, set: model.setLogin))
                     if Updater.isRelease { Toggle("Install updates automatically", isOn: $autoUpdate) }

@@ -3,9 +3,11 @@ import AppKit
 /// The small capsule at the bottom of the screen. It never takes focus from the app you dictate into.
 final class Pill {
     /// `opening`: the microphone starts, do not speak yet. `listening` and `locked`: sound arrives. `working`: transcribes.
-    enum Phase { case opening, listening, locked, working }
+    /// `message`: a short text that explains a problem.
+    enum Phase: Equatable { case opening, listening, locked, working, message(String) }
 
-    private let view = PillView(frame: NSRect(x: 0, y: 0, width: 96, height: 30))
+    private static let width: CGFloat = 96
+    private let view = PillView(frame: NSRect(x: 0, y: 0, width: width, height: 30))
     private lazy var panel: NSPanel = {
         let p = NSPanel(contentRect: view.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .statusBar
@@ -19,16 +21,38 @@ final class Pill {
 
     /// Hands-free mode began before the first sound arrived.
     private var lockWaits = false
+    /// Ends a message. A new phase cancels it.
+    private var closing: DispatchWorkItem?
 
     func show(_ phase: Phase) {
         lockWaits = phase == .locked && view.phase == .opening
         if lockWaits { return }
         if phase == .opening { view.levels = view.levels.map { _ in 0 } }
         view.phase = phase
-        guard !panel.isVisible else { return }
+        closing?.cancel()
+        if case .message(let text) = phase {
+            place(width: ceil((text as NSString).size(withAttributes: PillView.font).width) + 32)
+            let work = DispatchWorkItem { [weak self] in self?.hide() }
+            closing = work
+            // About 15 characters per second, so there is time to read it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(1.8, Double(text.count) / 15 + 1), execute: work)
+            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                                 userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        } else {
+            place(width: Self.width)
+        }
+    }
+
+    private func place(width: CGFloat) {
+        if panel.isVisible {
+            if panel.frame.width != width {
+                panel.setFrame(NSRect(x: panel.frame.midX - width / 2, y: panel.frame.minY, width: width, height: view.frame.height), display: true)
+            }
+            return
+        }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         guard let area = screen?.visibleFrame else { return }
-        panel.setFrameOrigin(NSPoint(x: area.midX - view.frame.width / 2, y: area.minY + 24))
+        panel.setFrame(NSRect(x: area.midX - width / 2, y: area.minY + 24, width: width, height: view.frame.height), display: true)
         panel.orderFrontRegardless()
     }
 
@@ -42,12 +66,15 @@ final class Pill {
     }
 
     func hide() {
+        closing?.cancel()
         panel.orderOut(nil)
         view.stop()
     }
 }
 
 private final class PillView: NSView {
+    static let font: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white]
+
     var phase = Pill.Phase.opening { didSet { if phase != oldValue || timer == nil { animate() } } }
     var levels = [CGFloat](repeating: 0, count: 12) { didSet { needsDisplay = true } }
     var time: CGFloat = 0 { didSet { needsDisplay = true } }
@@ -73,7 +100,13 @@ private final class PillView: NSView {
         shape.fill()
         NSColor(white: 1, alpha: 0.16).setStroke()
         shape.stroke()
-        phase == .opening ? drawSpinner() : drawBars()
+        switch phase {
+        case .opening: drawSpinner()
+        case .message(let text):
+            let size = (text as NSString).size(withAttributes: Self.font)
+            (text as NSString).draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2), withAttributes: Self.font)
+        default: drawBars()
+        }
     }
 
     private func drawSpinner() {

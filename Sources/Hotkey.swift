@@ -41,8 +41,14 @@ final class Hotkey {
     private let onAction: (HoldDetector.Action) -> Void
     private var detector = HoldDetector()
     private var tap: CFMachPort?
+    private var pastesLast = false
 
-    init(onAction: @escaping (HoldDetector.Action) -> Void) { self.onAction = onAction }
+    private let onPasteLast: () -> Void
+
+    init(onAction: @escaping (HoldDetector.Action) -> Void, onPasteLast: @escaping () -> Void) {
+        self.onAction = onAction
+        self.onPasteLast = onPasteLast
+    }
 
     func install() -> Bool {
         let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue | 1 << CGEventType.keyDown.rawValue)
@@ -79,6 +85,15 @@ final class Hotkey {
             action = detector.escape()
         case .keyDown:
             action = detector.otherKey()
+            let modifiers = event.flags.intersection([.maskControl, .maskCommand, .maskShift, .maskAlternate])
+            let repeats = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+            if code == 9, repeats {
+                swallow = pastesLast // also when Control goes up first: the repeats would be Command+V
+            } else {
+                pastesLast = code == 9 && modifiers == [.maskControl, .maskCommand] // Control+Command+V
+                swallow = pastesLast
+                if pastesLast { DispatchQueue.main.async(execute: onPasteLast) }
+            }
         default: break
         }
         if action != .none { onAction(action) }
