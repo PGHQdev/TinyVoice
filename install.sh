@@ -9,7 +9,7 @@ fail() { echo "TinyVoice: $1" >&2; exit 1; }
 build_id() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
 
 running() {
-  ps -axo pid=,comm= | while read -r pid path; do
+  LC_ALL=en_US.UTF-8 ps -axo pid=,comm= | while read -r pid path; do
     if [ "$path" = "$1" ]; then echo "$pid"; fi
   done
 }
