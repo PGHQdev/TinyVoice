@@ -40,14 +40,14 @@ install: app
 # The self-signed "TinyVoice" certificate keeps the developer's name out of the public app. Every release needs the
 # same one: with another certificate, installed copies refuse the update and macOS forgets their permissions.
 # Signing over a signature leaves the old name in the file, so remove that signature first.
-RELEASE_SIGN ?= TinyVoice
+RELEASE_SIGN := E7EA5348733154E8991C40EDF1F12F5422001E32
 dist: app
 	rm -rf build/dist
 	mkdir build/dist
 	cp -R $(APP) build/dist/
 	codesign --remove-signature build/dist/TinyVoice.app
 	codesign --force --sign "$(RELEASE_SIGN)" build/dist/TinyVoice.app
-	codesign -d -r- build/dist/TinyVoice.app 2>/dev/null | grep -q 'certificate leaf = H"'
+	codesign -d -r- build/dist/TinyVoice.app 2>/dev/null | grep -qi 'certificate leaf = H"$(RELEASE_SIGN)"'
 	! grep -rqa 'Apple Development\|Developer ID' build/dist
 	ditto -c -k --norsrc --keepParent build/dist/TinyVoice.app build/dist/TinyVoice.zip
 	cd build/dist && shasum -a 256 TinyVoice.zip > TinyVoice.zip.sha256
