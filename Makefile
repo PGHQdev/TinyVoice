@@ -1,0 +1,52 @@
+APP := build/TinyVoice.app
+ASR := vendor/tinyasr/target/release/libtinyasr.a
+# macOS ties permissions to the signature. A certificate keeps them after a rebuild; ad-hoc ("-") does not.
+SIGN ?= $(or $(shell security find-identity -v -p codesigning | awk '/Apple Development/ {print $$2; exit}'),-)
+
+app: $(APP)
+
+vendor/models/tinypar.tpar: fetch.sh
+	./fetch.sh
+	@touch $@
+
+$(ASR): vendor/models/tinypar.tpar
+	MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --release --features c-api --manifest-path vendor/tinyasr/Cargo.toml
+	@touch $@
+
+$(APP): $(ASR) Info.plist LICENSE LICENSE-silero-vad $(wildcard Sources/*)
+	rm -rf $@
+	mkdir -p $@/Contents/MacOS $@/Contents/Resources
+	swiftc -O -swift-version 5 -target arm64-apple-macos13.0 -import-objc-header Sources/bridge.h \
+		-Xcc -Ivendor/tinyasr/include Sources/*.swift $(ASR) -Xlinker -dead_strip -o $@/Contents/MacOS/TinyVoice
+	strip -x $@/Contents/MacOS/TinyVoice
+	cp Info.plist $@/Contents/
+	cp vendor/models/* $@/Contents/Resources/
+	cp LICENSE LICENSE-silero-vad $@/Contents/Resources/
+	cp vendor/tinyasr/LICENSE $@/Contents/Resources/LICENSE-tinyasr
+	codesign --force --sign "$(SIGN)" $@
+
+test:
+	@mkdir -p build
+	swiftc -swift-version 5 Tests/main.swift Sources/TextCleaner.swift Sources/Dictionary.swift Sources/History.swift Sources/HoldDetector.swift -o build/tests
+	./build/tests
+
+install: app
+	-pkill -x TinyVoice
+	rm -rf /Applications/TinyVoice.app
+	cp -R $(APP) /Applications/
+	open /Applications/TinyVoice.app
+
+# The two files that install.sh downloads from a GitHub release.
+# The ad-hoc signature keeps the developer's name out of the public app. Signing over a certificate
+# signature leaves the name in the file, so remove that signature first.
+dist: app
+	rm -rf build/dist build/TinyVoice.zip build/TinyVoice.zip.sha256
+	mkdir build/dist
+	cp -R $(APP) build/dist/
+	codesign --remove-signature build/dist/TinyVoice.app
+	codesign --force --sign - build/dist/TinyVoice.app
+	! grep -rqa 'Apple Development\|Developer ID' build/dist
+	ditto -c -k --norsrc --keepParent build/dist/TinyVoice.app build/TinyVoice.zip
+	cd build && shasum -a 256 TinyVoice.zip > TinyVoice.zip.sha256
+
+.PHONY: app test install dist
